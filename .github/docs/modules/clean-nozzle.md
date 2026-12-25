@@ -113,7 +113,9 @@ The first wipe keeps the nozzle clean for subsequent measurements. A probe-backe
 
 ## Notes
 
-- The wipe path coordinates are configured in the module file and should be adjusted for your printer geometry.
+> [!WARNING]
+> The wipe path coordinates are configured in the module file and should be adjusted for your printer geometry.
+
 - The macro is state-aware and avoids interfering with an active or paused print.
 - The post-wipe cool-down keeps the nozzle at or below `cooling_temp` before `G28`.
 - The default configuration is intended for the X-Series 3 workflow and should be verified with your own printer limits before use.
