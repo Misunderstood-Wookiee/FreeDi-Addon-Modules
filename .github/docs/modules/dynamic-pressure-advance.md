@@ -42,10 +42,10 @@ Selects a pressure advance value using slicer input, material defaults, nozzle s
 5. Chooses slicer value unless `FORCE_PA=True`.
 6. Validates pressure advance with a strict safe range of `> 0.005` and `<= 0.5`.
 7. If slicer pressure advance is valid but high (`> 0.25`), it is accepted and a warning is emitted for visibility.
-8. If slicer pressure advance is invalid (`<= 0.005` or `> 0.5`), logs a warning with `action_respond_info` and falls back to the detected material default (including nozzle scaling).
+8. If slicer pressure advance is invalid (nonnumeric, `<= 0.005`, or `> 0.5`), logs a warning with `action_respond_info` and falls back to the detected material default (including nozzle scaling), unless `FORCE_PA=True`.
 9. If the material-derived fallback is out of safe range, an emergency fallback of `0.042` is used.
 10. If any computed pressure advance still ends up out of range, it is reset to the material-derived fallback with a warning.
-11. Uses the material smooth time when omitted or nonpositive, and clamps positive overrides to `0.015`–`0.2`.
+11. Uses the material smooth time when omitted, nonnumeric, or nonpositive; invalid supplied values are reported. Positive overrides are clamped to `0.015`–`0.2`, with the source and any clamp reported.
 12. Applies values via `SET_PRESSURE_ADVANCE`.
 
 ## Material Default Buckets

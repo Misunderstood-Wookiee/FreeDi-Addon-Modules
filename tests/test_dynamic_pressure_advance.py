@@ -88,20 +88,22 @@ class DynamicPressureAdvanceTests(unittest.TestCase):
 
     def test_smooth_time_selection(self):
         cases = [
-            ("0.020", "0.020", "slicer", "Using smooth_time from slicer: "),
-            ("0.015", "0.015", "slicer", "Using smooth_time from slicer: "),
-            ("0.005", "0.015", "override clamped", "Slicer smooth_time clamped to: "),
-            ("0.3", "0.200", "override clamped", "Slicer smooth_time clamped to: "),
-            ("0", "0.030", "material default", "Invalid slicer smooth_time, using material default: "),
-            ("invalid", "0.030", "material default", "Invalid slicer smooth_time, using material default: "),
-            ("", "0.030", "material default", "No slicer smooth_time, using material default: "),
+            ("0.025", "0.025", "slicer", "Using smooth_time: 0.025 (slicer)"),
+            ("0.015", "0.015", "slicer", "Using smooth_time: 0.015 (slicer)"),
+            ("0.010", "0.015", "slicer clamped", "Using smooth_time: 0.015 (slicer clamped)"),
+            ("0.3", "0.200", "slicer clamped", "Using smooth_time: 0.200 (slicer clamped)"),
+            ("inf", "0.200", "slicer clamped", "Using smooth_time: 0.200 (slicer clamped)"),
+            ("0", "0.030", "material default", "Invalid slicer smooth_time '0', using material default: 0.030"),
+            ("invalid", "0.030", "material default", "Invalid slicer smooth_time 'invalid', using material default: 0.030"),
+            ("nan", "0.030", "material default", "Invalid slicer smooth_time 'nan', using material default: 0.030"),
+            ("", "0.030", "material default", "No slicer smooth_time, using material default: 0.030"),
         ]
         for value, expected, source, message in cases:
             with self.subTest(value=value):
                 values, messages, _ = self.render(MATERIAL="ASA", SMOOTH_TIME=value)
                 self.assertEqual(values, ("0.040", expected))
                 self.assertTrue(any(f"smooth time: {expected} source: {source}" in msg for msg in messages))
-                self.assertIn(message + expected, messages)
+                self.assertIn(message, messages)
 
     def test_slicer_precedence_and_invalid_fallback(self):
         values, _, output = self.render(MATERIAL="ASA", NOZZLE="0.6", PRESSURE_ADVANCE="0.05")
@@ -114,7 +116,7 @@ class DynamicPressureAdvanceTests(unittest.TestCase):
         self.assertEqual(values, ("0.034", "0.030"))
         self.assertIn("material default forced", output)
 
-        for invalid in ("0", "invalid", "0.501"):
+        for invalid in ("0", "0.005", "invalid", "nan", "0.501"):
             with self.subTest(invalid=invalid):
                 values, messages, output = self.render(
                     MATERIAL="ASA", NOZZLE="0.6", PRESSURE_ADVANCE=invalid
@@ -122,6 +124,13 @@ class DynamicPressureAdvanceTests(unittest.TestCase):
                 self.assertEqual(values, ("0.034", "0.030"))
                 self.assertTrue(any("from slicer" in msg and "fallback" in msg for msg in messages))
                 self.assertIn("M117 PA:0.034 ST:0.030 safe fallback", output)
+
+        values, messages, output = self.render(
+            MATERIAL="ASA", NOZZLE="0.6", PRESSURE_ADVANCE="invalid", FORCE_PA="True"
+        )
+        self.assertEqual(values, ("0.034", "0.030"))
+        self.assertIn("material default forced", output)
+        self.assertFalse(any("Invalid PRESSURE_ADVANCE" in msg for msg in messages))
 
         values, messages, _ = self.render(MATERIAL="PLA", PRESSURE_ADVANCE="0.30")
         self.assertEqual(values, ("0.300", "0.040"))
