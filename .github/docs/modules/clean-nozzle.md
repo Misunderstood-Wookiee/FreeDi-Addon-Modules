@@ -60,7 +60,7 @@ The macro exposes a set of configurable variables in the source file:
 
 Each verification step raises a descriptive error via `action_raise_error` instead of failing silently. Every error message states the likely cause and an actionable fix (e.g. which variable to adjust), and is visible in the console/log.
 
-The `M117` display uses compact `WIPE:` status messages; detailed messages remain in the console.
+The `M117` display uses compact `WIPE: ` status messages; detailed messages remain in the console.
 
 ## Typical Usage
 

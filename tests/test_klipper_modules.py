@@ -138,7 +138,7 @@ class DynamicPressureAdvanceTests(unittest.TestCase):
             with self.subTest(params=params):
                 values, messages, output = self.render(**params)
                 self.assertEqual(values, expected)
-                self.assertIn(f"M117 PA:{expected[0]}M ST:{expected[1]}M", output)
+                self.assertIn(f"M117 PA: {expected[0]}M ST: {expected[1]}M", output)
                 self.assertTrue(any("smooth time: " + expected[1] + " source: material default" in msg for msg in messages))
 
     def test_generic_nozzle_factor_boundaries(self):
@@ -203,13 +203,13 @@ class DynamicPressureAdvanceTests(unittest.TestCase):
     def test_slicer_precedence_and_invalid_fallback(self):
         values, _, output = self.render(MATERIAL="ASA", NOZZLE="0.6", PRESSURE_ADVANCE="0.05")
         self.assertEqual(values, ("0.050", "0.030"))
-        self.assertIn("M117 PA:0.050S ST:0.030M", output)
+        self.assertIn("M117 PA: 0.050S ST: 0.030M", output)
 
         values, messages, output = self.render(
             MATERIAL="ASA", NOZZLE="0.6", PRESSURE_ADVANCE="0.05", FORCE_PA="True"
         )
         self.assertEqual(values, ("0.034", "0.030"))
-        self.assertIn("M117 PA:0.034M! ST:0.030M", output)
+        self.assertIn("M117 PA: 0.034M! ST: 0.030M", output)
         self.assertTrue(any("material default forced" in msg for msg in messages))
 
         for invalid in ("0", "0.005", "invalid", "nan", "0.501"):
@@ -219,13 +219,13 @@ class DynamicPressureAdvanceTests(unittest.TestCase):
                 )
                 self.assertEqual(values, ("0.034", "0.030"))
                 self.assertTrue(any("from slicer" in msg and "fallback" in msg for msg in messages))
-                self.assertIn("M117 PA:0.034F ST:0.030M", output)
+                self.assertIn("M117 PA: 0.034F ST: 0.030M", output)
 
         values, messages, output = self.render(
             MATERIAL="ASA", NOZZLE="0.6", PRESSURE_ADVANCE="invalid", FORCE_PA="True"
         )
         self.assertEqual(values, ("0.034", "0.030"))
-        self.assertIn("M117 PA:0.034M! ST:0.030M", output)
+        self.assertIn("M117 PA: 0.034M! ST: 0.030M", output)
         self.assertTrue(any("material default forced" in msg for msg in messages))
         self.assertFalse(any("Invalid PRESSURE_ADVANCE" in msg for msg in messages))
 
@@ -236,21 +236,21 @@ class DynamicPressureAdvanceTests(unittest.TestCase):
     def test_compact_display_sources(self):
         cases = [
             ({"MATERIAL": "ASA", "NOZZLE": "0.6"},
-             "PA:0.034M ST:0.030M"),
+             "PA: 0.034M ST: 0.030M"),
             ({"PRESSURE_ADVANCE": "0.05", "SMOOTH_TIME": "0.025"},
-             "PA:0.050S ST:0.025S"),
+             "PA: 0.050S ST: 0.025S"),
             ({"MATERIAL": "ASA", "PRESSURE_ADVANCE": "0", "FORCE_PA": "True"},
-             "PA:0.040M! ST:0.030M"),
+             "PA: 0.040M! ST: 0.030M"),
             ({"MATERIAL": "ASA", "NOZZLE": "0.6", "PRESSURE_ADVANCE": "0"},
-             "PA:0.034F ST:0.030M"),
+             "PA: 0.034F ST: 0.030M"),
             ({"MATERIAL": "ASA", "SMOOTH_TIME": "0.005"},
-             "PA:0.040M ST:0.015S"),
+             "PA: 0.040M ST: 0.015S"),
         ]
         for params, expected in cases:
             with self.subTest(params=params):
                 _, _, output = self.render(**params)
                 self.assertIn("M117 " + expected + "\n", output)
-                self.assertLessEqual(len(expected), 20)
+                self.assertLessEqual(len(expected), 22)
 
         _, messages, _ = self.render(MATERIAL="ASA", NOZZLE="0.6")
         self.assertIn(
@@ -309,9 +309,9 @@ class BedSoakTests(unittest.TestCase):
         preheated = self.render_soak({"MATERIAL": "ASA", "BED_TEMP": "80"}, temperature=80)
         skipped = self.render_soak({"MATERIAL": "PLA", "BED_TEMP": "60"})
         expected = [
-            (active, ["BED:Wait target", "BED:Soak 5.0m", "BED:Done"]),
-            (preheated, ["BED:Preheated, skip"]),
-            (skipped, ["BED:No soak needed"]),
+            (active, ["BED: Wait target", "BED: Soak 5.0m", "BED: Done"]),
+            (preheated, ["BED: Preheated, skip"]),
+            (skipped, ["BED: No soak needed"]),
         ]
         for output, display_messages in expected:
             with self.subTest(expected=display_messages):
@@ -410,9 +410,9 @@ class CleanNozzleTests(unittest.TestCase):
         cooling, _ = render(CLEAN, "_CLEAN_NOZZLE_COOL", printer=clean_printer(temperature=180))
         self.assertEqual(
             re.findall(r"(?m)^\s*M117 ([^\n]+)", output),
-            ["WIPE:Home before", "WIPE:Heating", "WIPE:Wiping", "WIPE:Home after", "WIPE:Done"],
+            ["WIPE: Home before", "WIPE: Heating", "WIPE: Wiping", "WIPE: Home after", "WIPE: Done"],
         )
-        self.assertEqual(re.findall(r"(?m)^\s*M117 ([^\n]+)", cooling), ["WIPE:Cooling"])
+        self.assertEqual(re.findall(r"(?m)^\s*M117 ([^\n]+)", cooling), ["WIPE: Cooling"])
         for message in re.findall(r"(?m)^\s*M117 ([^\n]+)", output + cooling):
             self.assertLessEqual(len(message), 20)
         self.assertIn('RESPOND MSG="CLEAN_NOZZLE: Heating hotend to 180.0c before wiping"', output)

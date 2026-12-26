@@ -43,7 +43,7 @@ Common OrcaSlicer/Bambu-style aliases normalized by this macro include `TPU-Aero
 5. Applies material-specific soak duration.
 6. Emits status messages for operator visibility, including a distinct message when skipped due to preheat.
 
-The compact `M117` display uses the `BED:` prefix and shows the soak duration when active. Full material and temperature details remain in the console.
+The compact `M117` display uses the `BED: ` prefix and shows the soak duration when active. Full material and temperature details remain in the console.
 
 ## Typical Usage
 
