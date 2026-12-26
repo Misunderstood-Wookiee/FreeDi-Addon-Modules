@@ -40,3 +40,14 @@ Full project documentation is provided in the GitHub docs pages in this reposito
 - [Clean Nozzle](.github/docs/modules/clean-nozzle.md)
 
 As new modules are added or existing modules are updated, corresponding documentation updates will be published in these GitHub docs pages.
+
+## Offline Tests
+
+The GitHub Actions workflow runs template compilation and behavior tests for all modules on configuration and test changes. Run them locally with Python 3 and Jinja2:
+
+```shell
+python -m pip install jinja2
+python -m unittest discover -s tests -v
+```
+
+These tests render macros with simulated printer state; they do not run Klipper, execute G-code, or verify printer hardware. Validate configuration and motion on your printer before use.

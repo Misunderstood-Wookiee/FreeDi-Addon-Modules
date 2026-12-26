@@ -41,7 +41,7 @@ Example presets:
 ## Behavior Summary
 
 1. Reads object polygons from `exclude_object` when available and falls back safely if they are missing.
-2. Calculates candidate purge origins and centers from object bounds, while clamping positions to the printable bed area.
+2. Calculates candidate purge origins and centers from object bounds, while clamping purge, zig-zag, and string-breaking positions to the printable bed area.
 3. Chooses purge direction based on available space and skips the purge if no safe line space remains.
 4. Uses firmware retraction (`G10`/`G11`) when configured, otherwise falls back to explicit retract moves.
 5. Saves and restores G-code state around the purge routine.
