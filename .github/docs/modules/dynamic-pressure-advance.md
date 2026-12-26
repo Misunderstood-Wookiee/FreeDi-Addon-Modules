@@ -31,7 +31,7 @@ Selects a pressure advance value using slicer input, material defaults, nozzle s
 - `MATERIAL=<string>`: Material profile name, for example `PLA`, `PETG-CF`, `PA12-CF`, `PPS-CF`, `TPU-Aero`.
 - `NOZZLE=<float>`: Nozzle diameter in mm. Default is `0.4`.
 - `FORCE_PA=<bool-string>`: `True` or `False`. When `True`, ignores slicer pressure advance and uses module defaults.
-- `SMOOTH_TIME=<float>`: Pressure advance smooth time. Default is `0.04`.
+- `SMOOTH_TIME=<float>`: Optional pressure advance smooth time. When omitted, the material default is used.
 
 ## Behavior Summary
 
@@ -45,23 +45,43 @@ Selects a pressure advance value using slicer input, material defaults, nozzle s
 8. If slicer pressure advance is invalid (`<= 0.005` or `> 0.5`), logs a warning with `action_respond_info` and falls back to the detected material default (including nozzle scaling).
 9. If the material-derived fallback is out of safe range, an emergency fallback of `0.042` is used.
 10. If any computed pressure advance still ends up out of range, it is reset to the material-derived fallback with a warning.
-11. Clamps smooth time to a safe range (`0.04` fallback if invalid, min `0.02`, max `0.2`).
+11. Uses the material smooth time when omitted or nonpositive, and clamps positive overrides to `0.015`–`0.2`.
 12. Applies values via `SET_PRESSURE_ADVANCE`.
 
 ## Material Default Buckets
 
 Current default pressure advance map (before nozzle scaling):
 
-- `PLA`: `0.042`
-- `PETG`, `PCTG`: `0.086`
-- `PET`, `PC/POLYCARBONATE`: `0.082`
-- `ABS`, `ASA`, `PVA`, `HIPS`: `0.035`
-- `TPU`, `TPU_AIR`: `0.150`
-- `PEBA`: `0.130`
-- `NYLON`, `PA6`, `PA11`, `PA12`, `PAHT`, `PPA`: `0.100`
-- `PPS`: `0.090`
-- `PP`: `0.060`
-- `GENERIC`: `0.035`
+- `PLA`: `0.020`
+- `PETG`, `PCTG`: `0.095`
+- `PET`, `PC/POLYCARBONATE`: `0.090`
+- `ABS`, `ASA`, `PVA`, `HIPS`: `0.040`
+- `TPU`, `TPU_AIR`: `0.160`
+- `PEBA`: `0.140`
+- `NYLON`, `PA6`, `PA11`, `PA12`, `PAHT`, `PPA`: `0.110`
+- `PPS`: `0.100`
+- `PP`: `0.070`
+- `GENERIC`: `0.040`
+
+Nozzle scaling factors (diameters in mm):
+
+| Diameter | Factor |
+|---|---:|
+| >= `0.8` | `0.75` |
+| >= `0.6` and < `0.8` | `0.85` |
+| >= `0.5` and < `0.6` | `0.92` |
+| > `0.3` and < `0.5` | `1.00` |
+| > `0.25` and <= `0.3` | `1.20` |
+| > `0.2` and <= `0.25` | `1.35` |
+| <= `0.2` | `1.50` |
+
+Material smooth time defaults:
+
+- `ABS`, `ASA`, `HIPS`: `0.030`
+- `PLA`, `PVA`, `GENERIC`: `0.040`
+- `PETG`, `PCTG`, `PET`, `NYLON`, `PA6`, `PA11`, `PA12`, `PAHT`, `PPA`, `PPS`, `PC/POLYCARBONATE`, `PP`: `0.045`
+- `PEBA`: `0.050`
+- `TPU`, `TPU_AIR`: `0.055`
 
 Note: these values are machine-dependent safe defaults and should be tuned for your printer/extruder.
 
@@ -74,7 +94,7 @@ DYNAMIC_PRESSURE_ADVANCE MATERIAL=[filament_type] PRESSURE_ADVANCE=[pressure_adv
 If your slicer does not expose a smooth time variable:
 
 ```gcode
-DYNAMIC_PRESSURE_ADVANCE MATERIAL=[filament_type] PRESSURE_ADVANCE=[pressure_advance] NOZZLE=[nozzle_diameter] FORCE_PA=[force_pa] SMOOTH_TIME=0.04
+DYNAMIC_PRESSURE_ADVANCE MATERIAL=[filament_type] PRESSURE_ADVANCE=[pressure_advance] NOZZLE=[nozzle_diameter] FORCE_PA=[force_pa]
 ```
 
 ## Recommended PRINT_START Parameters
@@ -84,7 +104,7 @@ Add these parameters to your `PRINT_START` macro if you want to drive this modul
 - `MATERIAL`: Filament/material name from the slicer.
 - `NOZZLE`: Nozzle diameter passed through from the slicer.
 - `FORCE_PA`: Manual override flag, usually `False`.
-- `SMOOTH_TIME`: Optional smoothing value. Use a fixed literal such as `0.04` if your slicer does not expose one.
+- `SMOOTH_TIME`: Optional smoothing override. Omit it to use the material default; ensure `PRINT_START` also omits it when unset.
 - `PRESSURE_ADVANCE`: Optional. Pass this only if your slicer/profile already exposes a pressure advance variable. Otherwise omit it and let the module use its material-aware default.
 
 This module only uses `FORCE_PA`. It does not read `FORCE_SOAK`.
@@ -121,13 +141,13 @@ For this module by itself, only `FORCE_PA` needs to be passed. `FORCE_SOAK` belo
 Recommended slicer start G-code call:
 
 ```gcode
-PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[first_layer_temperature] NOZZLE=[nozzle_diameter] FORCE_PA=False SMOOTH_TIME=0.04
+PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[first_layer_temperature] NOZZLE=[nozzle_diameter] FORCE_PA=False
 ```
 
 If you maintain a slicer-side pressure advance variable in your profile, add it explicitly:
 
 ```gcode
-PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[first_layer_temperature] NOZZLE=[nozzle_diameter] PRESSURE_ADVANCE=[pressure_advance] FORCE_PA=False SMOOTH_TIME=0.04
+PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[first_layer_temperature] NOZZLE=[nozzle_diameter] PRESSURE_ADVANCE=[pressure_advance] FORCE_PA=False
 ```
 
 ### OrcaSlicer
@@ -135,13 +155,13 @@ PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTR
 Recommended slicer start G-code call:
 
 ```gcode
-PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[nozzle_temperature_initial_layer] NOZZLE=[nozzle_diameter] FORCE_PA=False SMOOTH_TIME=0.04
+PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[nozzle_temperature_initial_layer] NOZZLE=[nozzle_diameter] FORCE_PA=False
 ```
 
 If you have a profile variable for pressure advance, pass it through explicitly:
 
 ```gcode
-PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[nozzle_temperature_initial_layer] NOZZLE=[nozzle_diameter] PRESSURE_ADVANCE=[pressure_advance] FORCE_PA=False SMOOTH_TIME=0.04
+PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[nozzle_temperature_initial_layer] NOZZLE=[nozzle_diameter] PRESSURE_ADVANCE=[pressure_advance] FORCE_PA=False
 ```
 
 ### Cura
@@ -149,7 +169,7 @@ PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTR
 Recommended slicer start G-code call:
 
 ```gcode
-PRINT_START MATERIAL={material_type} BED_TEMP={material_bed_temperature_layer_0} EXTRUDER_TEMP={material_print_temperature_layer_0} NOZZLE={machine_nozzle_size} FORCE_PA=False SMOOTH_TIME=0.04
+PRINT_START MATERIAL={material_type} BED_TEMP={material_bed_temperature_layer_0} EXTRUDER_TEMP={material_print_temperature_layer_0} NOZZLE={machine_nozzle_size} FORCE_PA=False
 ```
 
 In Cura, pressure advance is usually better left to the Klipper module unless you already maintain a custom slicer variable for it.
@@ -164,12 +184,17 @@ Use this matrix to validate material compatibility with Bed Soak families, alias
 
 | Goal | Command | Expected |
 |---|---|---|
+| Material defaults and nozzle scaling | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ASA NOZZLE=0.6` | PA `0.034`, smooth time `0.030` |
+| Larger nozzle | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ASA NOZZLE=0.8` | PA `0.030`, smooth time `0.030` |
+| Medium nozzle | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ASA NOZZLE=0.5` | PA `0.037`, smooth time `0.030` |
+| Smaller nozzle | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ASA NOZZLE=0.3` | PA `0.048`, smooth time `0.030` |
+| Material smooth time override | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=TPU NOZZLE=0.4 SMOOTH_TIME=0.020` | PA `0.160`, smooth time `0.020` |
 | Baseline default path | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PLA NOZZLE=0.4 FORCE_PA=True SMOOTH_TIME=0.04` | Uses PLA default bucket and nozzle scaling |
 | Slicer passthrough in range | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PETG PRESSURE_ADVANCE=0.05 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | Uses slicer value |
 | Invalid low slicer PA fallback | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PETG PRESSURE_ADVANCE=-1 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | Warns and falls back to material default |
 | High-but-allowed slicer PA warning | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PLA PRESSURE_ADVANCE=0.30 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | Accepts value and warns about high PA |
 | Smooth-time upper clamp | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ABS PRESSURE_ADVANCE=0.06 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=1.0` | Clamps to `0.2` |
-| Smooth-time lower clamp | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ABS PRESSURE_ADVANCE=0.06 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.005` | Clamps to `0.02` |
+| Smooth-time lower clamp | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ABS PRESSURE_ADVANCE=0.06 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.005` | Clamps to `0.015` |
 | Bed Soak parity: PCTG family | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PCTG NOZZLE=0.4 FORCE_PA=True SMOOTH_TIME=0.04` | Maps to `PCTG` bucket |
 | Bed Soak parity: PET family alias | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PET-CF NOZZLE=0.4 FORCE_PA=True SMOOTH_TIME=0.04` | Maps to `PET` bucket |
 | Bed Soak parity: foaming TPU alias | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=TPU-Aero NOZZLE=0.4 FORCE_PA=True SMOOTH_TIME=0.04` | Maps to `TPU_AIR` bucket |

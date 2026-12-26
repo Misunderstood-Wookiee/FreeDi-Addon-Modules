@@ -4,9 +4,11 @@ on:
   push:
     paths:
       - '**/*.cfg'
+      - 'tests/test_dynamic_pressure_advance.py'
   pull_request:
     paths:
       - '**/*.cfg'
+      - 'tests/test_dynamic_pressure_advance.py'
 
 jobs:
   validate:
@@ -44,4 +46,6 @@ jobs:
               for file in files:
                   if file.endswith('.cfg'):
                       check_cfg(os.path.join(root, file))
-          "   
+          "
+      - name: Test dynamic pressure advance
+        run: python -m unittest discover -s tests
