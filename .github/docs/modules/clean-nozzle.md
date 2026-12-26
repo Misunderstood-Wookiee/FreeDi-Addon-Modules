@@ -2,7 +2,7 @@
 
 Source file: `X-Series 3/clean_nozzle.cfg`
 
-Module version: `1.5.0`
+Module version: `1.5.1`
 
 Download: [clean_nozzle.cfg](../../../Modules/X-Series%203/clean_nozzle.cfg)
 
@@ -59,6 +59,8 @@ The macro exposes a set of configurable variables in the source file:
 8. Restores the previous G-code state after the routine finishes.
 
 Each verification step raises a descriptive error via `action_raise_error` instead of failing silently. Every error message states the likely cause and an actionable fix (e.g. which variable to adjust), and is visible in the console/log.
+
+The `M117` display uses compact `WIPE:` status messages; detailed messages remain in the console.
 
 ## Typical Usage
 

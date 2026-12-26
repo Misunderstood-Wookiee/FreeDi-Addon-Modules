@@ -301,6 +301,27 @@ class BedSoakTests(unittest.TestCase):
         output = self.render_soak({"MATERIAL": "CoPA", "BED_TEMP": "45", "FORCE_SOAK": "True"})
         self.assertIn("G4 P300000", output)
 
+    def test_compact_display_messages_and_full_console(self):
+        long_material = "VERY_LONG_MATERIAL_NAME"
+        active = self.render_soak(
+            {"MATERIAL": long_material, "BED_TEMP": "100", "FORCE_SOAK": "True"}
+        )
+        preheated = self.render_soak({"MATERIAL": "ASA", "BED_TEMP": "80"}, temperature=80)
+        skipped = self.render_soak({"MATERIAL": "PLA", "BED_TEMP": "60"})
+        expected = [
+            (active, ["BED:Wait target", "BED:Soak 5.0m", "BED:Done"]),
+            (preheated, ["BED:Preheated, skip"]),
+            (skipped, ["BED:No soak needed"]),
+        ]
+        for output, display_messages in expected:
+            with self.subTest(expected=display_messages):
+                actual = re.findall(r"(?m)^\s*M117 ([^\n]+)", output)
+                self.assertEqual(actual, display_messages)
+                self.assertTrue(all(len(message) <= 20 for message in actual))
+        self.assertIn(f'RESPOND TYPE=command MSG="Bed soaking for 5.0 minutes ({long_material})"', active)
+        self.assertIn('RESPOND TYPE=command MSG="BED_SOAK skipped: bed already preheated', preheated)
+        self.assertIn('RESPOND TYPE=command MSG="Skipping bed soak - not required', skipped)
+
 
 class LinePurgeTests(unittest.TestCase):
     def test_cross_section_guard_skips_all_motion(self):
@@ -384,6 +405,20 @@ class CaselightTests(unittest.TestCase):
 
 
 class CleanNozzleTests(unittest.TestCase):
+    def test_compact_display_messages_and_full_console(self):
+        output, _ = render(CLEAN, "CLEAN_NOZZLE", printer=clean_printer(homed="", temperature=20))
+        cooling, _ = render(CLEAN, "_CLEAN_NOZZLE_COOL", printer=clean_printer(temperature=180))
+        self.assertEqual(
+            re.findall(r"(?m)^\s*M117 ([^\n]+)", output),
+            ["WIPE:Home before", "WIPE:Heating", "WIPE:Wiping", "WIPE:Home after", "WIPE:Done"],
+        )
+        self.assertEqual(re.findall(r"(?m)^\s*M117 ([^\n]+)", cooling), ["WIPE:Cooling"])
+        for message in re.findall(r"(?m)^\s*M117 ([^\n]+)", output + cooling):
+            self.assertLessEqual(len(message), 20)
+        self.assertIn('RESPOND MSG="CLEAN_NOZZLE: Heating hotend to 180.0c before wiping"', output)
+        self.assertIn('RESPOND MSG="CLEAN_NOZZLE: Wipe complete"', output)
+        self.assertIn('RESPOND MSG="CLEAN_NOZZLE: Cooling nozzle to 150.0c before homing"', cooling)
+
     def test_cold_unhomed_printer_checks_before_wiping(self):
         output, _ = render(CLEAN, "CLEAN_NOZZLE", printer=clean_printer(homed="", temperature=20))
         self.assertIn("G28", output)
