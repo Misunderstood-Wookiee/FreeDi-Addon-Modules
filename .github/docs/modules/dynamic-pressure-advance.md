@@ -50,6 +50,8 @@ Selects a pressure advance value using slicer input, material defaults, nozzle s
 
 The `M117` display uses compact source tags: `S` for slicer, `M` for material default, and `F` for PA fallback, with spaces after the `PA:` and `ST:` labels. An additional `!` after the PA tag indicates `FORCE_PA=True`. A clamped slicer smooth time retains the `S` tag; full details remain in the console.
 
+For smooth time, the `slicer` source and `S` tag mean that a valid `SMOOTH_TIME` parameter reached this macro. They do not distinguish a slicer value from one added by `PRINT_START`. `FORCE_PA` does not override smooth time.
+
 ## Material Default Buckets
 
 Current default pressure advance map (before nozzle scaling):
@@ -113,24 +115,21 @@ This module only uses `FORCE_PA`. It does not read `FORCE_SOAK`.
 
 For a full `PRINT_START` example showing parameter definitions for both modules together, see [Getting Started](../getting-started.md).
 
-Typical `PRINT_START` usage inside Klipper:
+Inside `PRINT_START`, pass optional parameters only when they were supplied.
+For example, after defining `material`, `nozzle`, and `force_pa`:
 
 ```gcode
-DYNAMIC_PRESSURE_ADVANCE MATERIAL={material} NOZZLE={nozzle} FORCE_PA={force_pa} SMOOTH_TIME={smooth_time}
+{% set pa = params.PRESSURE_ADVANCE|default(None) %}
+{% set smooth_time = params.SMOOTH_TIME|default("")|string|trim %}
+
+{% if pa is not none %}
+    DYNAMIC_PRESSURE_ADVANCE MATERIAL={material} PRESSURE_ADVANCE={pa} NOZZLE={nozzle} FORCE_PA={force_pa}{% if smooth_time != "" %} SMOOTH_TIME={smooth_time}{% endif %}
+{% else %}
+    DYNAMIC_PRESSURE_ADVANCE MATERIAL={material} NOZZLE={nozzle} FORCE_PA={force_pa}{% if smooth_time != "" %} SMOOTH_TIME={smooth_time}{% endif %}
+{% endif %}
 ```
 
-If your slicer can also provide pressure advance:
-
-```gcode
-DYNAMIC_PRESSURE_ADVANCE MATERIAL={material} PRESSURE_ADVANCE={pressure_advance} NOZZLE={nozzle} FORCE_PA={force_pa} SMOOTH_TIME={smooth_time}
-```
-
-If you are using both Dynamic Pressure Advance and Bed Soak in the same `PRINT_START`, keep the force flags separate:
-
-```gcode
-DYNAMIC_PRESSURE_ADVANCE MATERIAL={material} PRESSURE_ADVANCE={pressure_advance} NOZZLE={nozzle} FORCE_PA={force_pa} SMOOTH_TIME={smooth_time}
-BED_SOAK MATERIAL={material} BED_TEMP={bed_target_temp} FORCE_SOAK={force_soak}
-```
+Do not default `smooth_time` to a number such as `0.04` in `PRINT_START`: passing that value overrides the material default even when the slicer omitted it. If you also use Bed Soak, keep `FORCE_PA` and `FORCE_SOAK` separate as shown in the combined example.
 
 ## Slicer Examples
 
@@ -207,6 +206,8 @@ Use this matrix to validate material compatibility with Bed Soak families, alias
 | PRINT_START integration path | `PRINT_START MATERIAL=PLA BED_TEMP=60 EXTRUDER_TEMP=210 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | No unknown-parameter errors |
 
 Tip: Use `FORCE_PA=True` while validating material bucket mapping so slicer values do not mask classification behavior.
+
+If the log reports `smooth time: 0.040 source: slicer` when no smooth time was sent by the slicer, check that `PRINT_START` does not supply a default value and only forwards `SMOOTH_TIME` when present. For example, with `MATERIAL=ASA NOZZLE=0.6` and no smooth-time override, the module should report `0.030 source: material default`.
 
 ## Notes
 

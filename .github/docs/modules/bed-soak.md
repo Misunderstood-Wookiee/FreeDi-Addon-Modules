@@ -77,12 +77,7 @@ If your `PRINT_START` macro already sets the bed target before calling `BED_SOAK
 BED_SOAK MATERIAL={material} FORCE_SOAK={force_soak}
 ```
 
-If you are using both Bed Soak and Dynamic Pressure Advance in the same `PRINT_START`, keep the force flags separate:
-
-```gcode
-DYNAMIC_PRESSURE_ADVANCE MATERIAL={material} PRESSURE_ADVANCE={pressure_advance} NOZZLE={nozzle} FORCE_PA={force_pa} SMOOTH_TIME={smooth_time}
-BED_SOAK MATERIAL={material} BED_TEMP={bed_target_temp} FORCE_SOAK={force_soak}
-```
+If you are using both Bed Soak and Dynamic Pressure Advance in the same `PRINT_START`, keep the force flags separate and forward optional pressure advance parameters only when supplied. See the [combined example](../getting-started.md#combined-print_start-example).
 
 ## Slicer Examples
 
