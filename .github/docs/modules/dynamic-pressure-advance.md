@@ -48,6 +48,8 @@ Selects a pressure advance value using slicer input, material defaults, nozzle s
 11. Uses the material smooth time when omitted, nonnumeric, or nonpositive; invalid supplied values are reported. Positive overrides are clamped to `0.015`–`0.2`, with the source and any clamp reported.
 12. Applies values via `SET_PRESSURE_ADVANCE`.
 
+The `M117` display uses compact source tags: `S` for slicer, `M` for material default, and `F` for PA fallback. An additional `!` after the PA tag indicates `FORCE_PA=True`. A clamped slicer smooth time retains the `S` tag; full details remain in the console.
+
 ## Material Default Buckets
 
 Current default pressure advance map (before nozzle scaling):

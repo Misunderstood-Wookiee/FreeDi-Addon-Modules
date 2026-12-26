@@ -43,7 +43,7 @@ class DynamicPressureAdvanceTests(unittest.TestCase):
             with self.subTest(params=params):
                 values, messages, output = self.render(**params)
                 self.assertEqual(values, expected)
-                self.assertIn(f"M117 PA:{expected[0]} ST:{expected[1]} material default", output)
+                self.assertIn(f"M117 PA:{expected[0]}M ST:{expected[1]}M", output)
                 self.assertTrue(any("smooth time: " + expected[1] + " source: material default" in msg for msg in messages))
 
     def test_generic_nozzle_factor_boundaries(self):
@@ -108,13 +108,14 @@ class DynamicPressureAdvanceTests(unittest.TestCase):
     def test_slicer_precedence_and_invalid_fallback(self):
         values, _, output = self.render(MATERIAL="ASA", NOZZLE="0.6", PRESSURE_ADVANCE="0.05")
         self.assertEqual(values, ("0.050", "0.030"))
-        self.assertIn("M117 PA:0.050 ST:0.030 slicer", output)
+        self.assertIn("M117 PA:0.050S ST:0.030M", output)
 
-        values, _, output = self.render(
+        values, messages, output = self.render(
             MATERIAL="ASA", NOZZLE="0.6", PRESSURE_ADVANCE="0.05", FORCE_PA="True"
         )
         self.assertEqual(values, ("0.034", "0.030"))
-        self.assertIn("material default forced", output)
+        self.assertIn("M117 PA:0.034M! ST:0.030M", output)
+        self.assertTrue(any("material default forced" in msg for msg in messages))
 
         for invalid in ("0", "0.005", "invalid", "nan", "0.501"):
             with self.subTest(invalid=invalid):
@@ -123,18 +124,45 @@ class DynamicPressureAdvanceTests(unittest.TestCase):
                 )
                 self.assertEqual(values, ("0.034", "0.030"))
                 self.assertTrue(any("from slicer" in msg and "fallback" in msg for msg in messages))
-                self.assertIn("M117 PA:0.034 ST:0.030 safe fallback", output)
+                self.assertIn("M117 PA:0.034F ST:0.030M", output)
 
         values, messages, output = self.render(
             MATERIAL="ASA", NOZZLE="0.6", PRESSURE_ADVANCE="invalid", FORCE_PA="True"
         )
         self.assertEqual(values, ("0.034", "0.030"))
-        self.assertIn("material default forced", output)
+        self.assertIn("M117 PA:0.034M! ST:0.030M", output)
+        self.assertTrue(any("material default forced" in msg for msg in messages))
         self.assertFalse(any("Invalid PRESSURE_ADVANCE" in msg for msg in messages))
 
         values, messages, _ = self.render(MATERIAL="PLA", PRESSURE_ADVANCE="0.30")
         self.assertEqual(values, ("0.300", "0.040"))
         self.assertTrue(any("High PRESSURE_ADVANCE" in msg for msg in messages))
+
+    def test_compact_display_sources(self):
+        cases = [
+            ({"MATERIAL": "ASA", "NOZZLE": "0.6"},
+             "PA:0.034M ST:0.030M"),
+            ({"PRESSURE_ADVANCE": "0.05", "SMOOTH_TIME": "0.025"},
+             "PA:0.050S ST:0.025S"),
+            ({"MATERIAL": "ASA", "PRESSURE_ADVANCE": "0", "FORCE_PA": "True"},
+             "PA:0.040M! ST:0.030M"),
+            ({"MATERIAL": "ASA", "NOZZLE": "0.6", "PRESSURE_ADVANCE": "0"},
+             "PA:0.034F ST:0.030M"),
+            ({"MATERIAL": "ASA", "SMOOTH_TIME": "0.005"},
+             "PA:0.040M ST:0.015S"),
+        ]
+        for params, expected in cases:
+            with self.subTest(params=params):
+                _, _, output = self.render(**params)
+                self.assertIn("M117 " + expected + "\n", output)
+                self.assertLessEqual(len(expected), 20)
+
+        _, messages, _ = self.render(MATERIAL="ASA", NOZZLE="0.6")
+        self.assertIn(
+            "Pressure Advance set to: 0.034 source: material default nozzle: 0.6; "
+            "smooth time: 0.030 source: material default",
+            messages,
+        )
 
 
 if __name__ == "__main__":
