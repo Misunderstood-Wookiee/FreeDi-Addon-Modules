@@ -2,23 +2,21 @@
 
 ## Prerequisites
 
-Before using any module in this repository, confirm all of the following:
+Caselight Effects requires FreeDi Firmware and FreeDi base machine configuration files. The other modules are designed for FreeDi workflows and may also work with standard Klipper or Kalico; validate them for your printer.
 
-1. Your printer is flashed with FreeDi Firmware.
-2. Your printer config is based on FreeDi base machine configuration files.
-3. Klipper can see these module files via your include paths.
+Klipper must be able to find each module through your configuration's include paths.
 
 ## Installation
 
 1. Copy this repository into your Klipper config storage location.
 2. Include the module file(s) you want in your main printer configuration.
-3. Update you macros with the module parameters when necessary.
+3. Update your macros with the module parameters when necessary.
 4. Restart Klipper after adding includes.
 5. Test each macro manually before wiring it into slicer automation.
 
 ## Recommended Validation Flow
 
-1. Run each macro once from the console with safe/default parameters.
+1. Review each module's setup and safety notes, then verify clearances and heater targets before testing from the console.
 2. Confirm there are no unknown command errors.
 3. Confirm expected `RESPOND` and display messages appear.
 4. Add macros to slicer start G-code only after manual verification.
@@ -33,7 +31,7 @@ Before using any module in this repository, confirm all of the following:
 
 If you are using both Dynamic Pressure Advance and Bed Soak, your `PRINT_START` macro should explicitly define the parameters those modules expect before calling them.
 
-Example `PRINT_START` macro fragment:
+Example `PRINT_START` macro fragment. It starts the bed heater before `BED_SOAK`; the soak macro does not do that itself:
 
 ```gcode
 [gcode_macro PRINT_START]
@@ -47,6 +45,10 @@ gcode:
     {% set force_pa = params.FORCE_PA|default("False")|lower == "true" %}
     {% set smooth_time = params.SMOOTH_TIME|default("")|string|trim %}
 
+    {% if bed_target_temp <= 0 %}
+        {action_raise_error("PRINT_START: Set BED_TEMP above 0 before using BED_SOAK.")}
+    {% endif %}
+    M140 S{bed_target_temp}
     BED_SOAK MATERIAL={material} BED_TEMP={bed_target_temp} FORCE_SOAK={force_soak}
 
     {% if pa is not none %}
@@ -66,7 +68,7 @@ If your printer config already sets the bed target before `BED_SOAK`, you may om
 
 ## Slicer to PRINT_START Examples
 
-These examples show what the slicer should pass into `PRINT_START` when both modules are enabled.
+These examples show parameters to pass when both modules are enabled. Slicer placeholders vary by version and profile; verify they exist and that your `PRINT_START` accepts them.
 
 ### PrusaSlicer
 

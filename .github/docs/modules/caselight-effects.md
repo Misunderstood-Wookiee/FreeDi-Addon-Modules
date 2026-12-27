@@ -10,6 +10,8 @@ Download:
 - [caselight_effects_core_module.cfg](../../../Modules/Caselight%20Effects/caselight_effects_core_module.cfg)
 - [caselight_effects_sequences_module.cfg](../../../Modules/Caselight%20Effects/caselight_effects_sequences_module.cfg)
 
+Both modules are version `1.1`.
+
 ## Quick Navigation
 
 - [Dependency Order](#dependency-order)
@@ -22,7 +24,7 @@ Download:
 
 ## Dependency Order
 
-The sequences module depends on the core module.
+The sequences module depends on the core module. Both use a configured output pin named `caselight`; sequence messages also require `RESPOND` support.
 
 Load order requirement:
 
@@ -39,6 +41,11 @@ Load order requirement:
 
 These are reusable building blocks that can be called directly or chained together in custom sequences.
 
+- `HEARTBEAT_CASELIGHT BEATS=<count>`: Default `5`.
+- `FADE_CASELIGHT PULSES=<count>`: Default `2`.
+- `WAVE_CASELIGHT PULSES=<count>` and `WAVE_SMOOTH_CASELIGHT PULSES=<count>`: Default `3`.
+- `PULSE_CASELIGHT PULSES=<count> DURATION=<ms>`: Defaults `3` and `1000`. The actual cycle includes additional holds.
+
 ## Predefined Sequence Macros
 
 - `PRINT_START_LIGHTS`
@@ -53,6 +60,9 @@ These are reusable building blocks that can be called directly or chained togeth
 - `STARTUP_LIGHTS`
 - `WIND_DOWN_LIGHTS`
 
+> [!WARNING]
+> `EMERGENCY_STOP_LIGHTS` is a lighting sequence, not an emergency stop. Do not rely on it to stop the printer or to run after an emergency shutdown.
+
 ## Quick Usage Examples
 
 ```gcode
@@ -63,7 +73,7 @@ AMBIENT_LONG
 
 ## RESPOND Message Convention
 
-To keep console output predictable across sequences, use a consistent message pattern:
+For custom sequences, the module suggests this message pattern:
 
 - Start: `<Sequence Name>! Lighting Sequence...`
 - Progress: `<Sequence Name>! Lighting Sequence... <Status>`
@@ -76,7 +86,7 @@ RESPOND TYPE=echo MSG="Print Complete! Lighting Sequence..."
 RESPOND TYPE=echo MSG="Print Complete! Lighting Sequence... Done"
 ```
 
-This is a recommended convention for both built-in and custom sequence macros.
+Built-in sequence messages vary and do not all use this pattern.
 
 ## Building Custom Sequences
 
@@ -98,7 +108,7 @@ gcode:
 
 ## Notes
 
-- Most effects are blocking while they run.
-- Keep pulse counts conservative for long prints.
+- Effects and sequences are blocking: their delays can pause a print if called during it.
+- Keep pulse counts conservative.
 - End custom sequences with a known brightness state.
 - End custom sequences with a final `Done` RESPOND message when possible.

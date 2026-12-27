@@ -3,6 +3,7 @@ import configparser
 import re
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from jinja2 import Environment
 
@@ -83,6 +84,7 @@ def purge_printer(*, cross_section=5, nozzle=0.4, objects=None, firmware=False, 
 
 def clean_printer(*, state="standby", homed="xyz", temperature=180, **overrides):
     settings = variables(CLEAN, "CLEAN_NOZZLE")
+    settings["brush_configured"] = 1
     settings.update(overrides)
     return {
         "gcode_macro CLEAN_NOZZLE": settings,
@@ -93,6 +95,10 @@ def clean_printer(*, state="standby", homed="xyz", temperature=180, **overrides)
             "position": {"x": -6.5, "y": 199, "z": 1},
         },
         "extruder": {"temperature": temperature},
+        "gcode_move": {
+            "position": {"x": 0, "y": 0, "z": 0},
+            "gcode_position": {"x": 0, "y": 0, "z": 0},
+        },
         "fan": {"speed": 0.4},
         "print_stats": {"state": state},
     }
@@ -405,6 +411,22 @@ class CaselightTests(unittest.TestCase):
 
 
 class CleanNozzleTests(unittest.TestCase):
+    def test_unconfirmed_brush_skips_wipe_with_message(self):
+        printer = clean_printer(homed="", temperature=20)
+        printer["gcode_macro CLEAN_NOZZLE"] = variables(CLEAN, "CLEAN_NOZZLE")
+        printer["gcode_macro CLEAN_NOZZLE"]["passes"] = 0
+        output, messages = render(CLEAN, "CLEAN_NOZZLE", printer=printer)
+        self.assertEqual(output.strip(), "")
+        self.assertEqual(len(messages), 1)
+        self.assertIn("Wipe skipped", messages[0])
+        self.assertIn("variable_brush_configured", messages[0])
+
+    def test_invalid_brush_confirmation_is_rejected(self):
+        for value in (2, "yes"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "variable_brush_configured"):
+                    render(CLEAN, "CLEAN_NOZZLE", printer=clean_printer(brush_configured=value))
+
     def test_compact_display_messages_and_full_console(self):
         output, _ = render(CLEAN, "CLEAN_NOZZLE", printer=clean_printer(homed="", temperature=20))
         cooling, _ = render(CLEAN, "_CLEAN_NOZZLE_COOL", printer=clean_printer(temperature=180))
@@ -415,9 +437,9 @@ class CleanNozzleTests(unittest.TestCase):
         self.assertEqual(re.findall(r"(?m)^\s*M117 ([^\n]+)", cooling), ["WIPE: Cooling"])
         for message in re.findall(r"(?m)^\s*M117 ([^\n]+)", output + cooling):
             self.assertLessEqual(len(message), 20)
-        self.assertIn('RESPOND MSG="CLEAN_NOZZLE: Heating hotend to 180.0c before wiping"', output)
+        self.assertIn('RESPOND MSG="CLEAN_NOZZLE: Heating nozzle to 180.0 C"', output)
         self.assertIn('RESPOND MSG="CLEAN_NOZZLE: Wipe complete"', output)
-        self.assertIn('RESPOND MSG="CLEAN_NOZZLE: Cooling nozzle to 150.0c before homing"', cooling)
+        self.assertIn('RESPOND MSG="CLEAN_NOZZLE: Cooling nozzle to 150.0 C"', cooling)
 
     def test_cold_unhomed_printer_checks_before_wiping(self):
         output, _ = render(CLEAN, "CLEAN_NOZZLE", printer=clean_printer(homed="", temperature=20))
@@ -427,6 +449,103 @@ class CleanNozzleTests(unittest.TestCase):
         self.assertIn("_CLEAN_NOZZLE_CHECK_TEMP", output)
         self.assertIn("_CLEAN_NOZZLE_CHECK_POSITION", output)
         self.assertIn("RESTORE_GCODE_STATE NAME=CLEAN_NOZZLE_STATE", output)
+
+    def test_each_pass_returns_to_begin_before_cleanup(self):
+        for passes, state in ((1, "standby"), (4, "paused")):
+            with self.subTest(passes=passes, state=state):
+                printer = clean_printer(
+                    passes=passes, state=state, begin_z=1.5, end_z=2.0
+                )
+                output, _ = render(CLEAN, "CLEAN_NOZZLE", printer=printer)
+                wipe = output.split("_CLEAN_NOZZLE_CHECK_POSITION", 1)[1]
+                wipe = wipe.split("M104 S0", 1)[0]
+                wipe = wipe.split('RESPOND MSG="CLEAN_NOZZLE: Wipe complete"', 1)[0]
+                moves = re.findall(r"(?m)^\s*(G1 X[^\n]+)", wipe)
+                self.assertEqual(
+                    moves,
+                    ["G1 X-6.5 Y150 Z2.0 F10000", "G1 X-6.5 Y199.0 Z1.5 F10000"] * passes,
+                )
+
+    def test_optional_patterns_stay_inside_brush_and_return_to_begin(self):
+        paths = (
+            (-6.5, 199, -6.5, 150),
+            (30, 50, 80, 50),
+            (80, 100, 30, 50),
+        )
+        for pattern in ("zigzag", "random"):
+            for begin_x, begin_y, end_x, end_y in paths:
+                with self.subTest(pattern=pattern, path=(begin_x, begin_y, end_x, end_y)):
+                    printer = clean_printer(
+                        wipe_pattern=pattern, brush_width=6, zigzag_segments=8,
+                        passes=3 if pattern == "random" else 2,
+                        begin_x=begin_x, begin_y=begin_y, begin_z=1,
+                        end_x=end_x, end_y=end_y, end_z=3,
+                    )
+                    choices = [0, -999, 1000, 999, 1000, -999, 0, 999, 23, -999, 777, 999]
+                    with patch("jinja2.filters.random.choice", side_effect=choices):
+                        output, _ = render(CLEAN, "CLEAN_NOZZLE", printer=printer)
+                    self.assertLess(output.index("_CLEAN_NOZZLE_CHECK_FRAME"), output.index("G1 Z"))
+                    wipe = output.split("_CLEAN_NOZZLE_CHECK_POSITION", 1)[1]
+                    wipe = wipe.split("M104 S0", 1)[0]
+                    points = [
+                        tuple(map(float, match))
+                        for match in re.findall(r"(?m)^\s*G1 X(\S+) Y(\S+) Z(\S+) F", wipe)
+                    ]
+                    self.assertEqual(len(points), 32 if pattern == "zigzag" else 7)
+                    dx, dy = end_x - begin_x, end_y - begin_y
+                    length_sq = dx * dx + dy * dy
+                    length = length_sq ** 0.5
+                    for x, y, z in points:
+                        along = ((x - begin_x) * dx + (y - begin_y) * dy) / length_sq
+                        across = ((x - begin_x) * -dy + (y - begin_y) * dx) / length
+                        self.assertGreaterEqual(along, -1e-9)
+                        self.assertLessEqual(along, 1 + 1e-9)
+                        self.assertLessEqual(abs(across), 3 + 1e-9)
+                        self.assertAlmostEqual(z, 1 + 2 * along, places=7)
+                        self.assertTrue(-10 <= x <= 250 and 0 <= y <= 250 and 0 <= z <= 250)
+                    self.assertEqual(points[-1], (begin_x, begin_y, 1))
+                    if pattern == "random":
+                        self.assertLess(points[0][2], points[1][2])
+                        self.assertGreater(points[2][2], points[3][2])
+                        self.assertTrue(1 < points[4][2] < points[5][2] < 3)
+                    else:
+                        self.assertEqual(len(re.findall(r"(?m)^\s*G4 P30", wipe)), 3)
+
+    def test_optional_pattern_configuration_is_validated(self):
+        cases = (
+            {"wipe_pattern": "unknown"},
+            {"brush_width": -1},
+            {"brush_width": float("nan")},
+            {"brush_width": float("inf")},
+            {"brush_width": "invalid"},
+            {"wipe_pattern": "random", "brush_width": 0},
+            {"wipe_pattern": "random", "brush_width": 8},
+            {"wipe_pattern": "random", "brush_width": 2, "end_y": 199},
+            {"wipe_pattern": "zigzag", "brush_width": 2, "zigzag_segments": 1},
+            {"wipe_pattern": "zigzag", "brush_width": 2, "zigzag_segments": 8.5},
+            {"wipe_pattern": "zigzag", "brush_width": 2, "zigzag_segments": 101},
+            {"wipe_pattern": "zigzag", "brush_width": 2, "zigzag_segments": 100, "passes": 11},
+        )
+        for overrides in cases:
+            with self.subTest(overrides=overrides):
+                with self.assertRaises(ValueError):
+                    render(CLEAN, "CLEAN_NOZZLE", printer=clean_printer(**overrides))
+
+    def test_optional_patterns_reject_shifted_gcode_frame(self):
+        printer = clean_printer()
+        render(CLEAN, "_CLEAN_NOZZLE_CHECK_FRAME", printer=printer)
+        for axis in ("x", "y", "z"):
+            with self.subTest(axis=axis):
+                printer = clean_printer()
+                printer["gcode_move"]["gcode_position"][axis] = 0.1
+                with self.assertRaisesRegex(ValueError, "positions are shifted"):
+                    render(CLEAN, "_CLEAN_NOZZLE_CHECK_FRAME", printer=printer)
+        printer = clean_printer()
+        printer["gcode_move"]["gcode_position"]["x"] = float("nan")
+        with self.assertRaisesRegex(ValueError, "positions are shifted"):
+            render(CLEAN, "_CLEAN_NOZZLE_CHECK_FRAME", printer=printer)
+        output, _ = render(CLEAN, "CLEAN_NOZZLE", printer=clean_printer())
+        self.assertNotIn("_CLEAN_NOZZLE_CHECK_FRAME", output)
 
     def test_active_print_skips_powerdown_and_homing(self):
         for state in ("printing", "paused"):
@@ -441,6 +560,12 @@ class CleanNozzleTests(unittest.TestCase):
             with self.subTest(overrides=overrides):
                 with self.assertRaises(ValueError):
                     render(CLEAN, "CLEAN_NOZZLE", printer=clean_printer(**overrides))
+
+    def test_low_wipe_temperature_error_shows_temperatures(self):
+        with self.assertRaisesRegex(ValueError, r"140\.0 C.*150\.0 C.*WIPE_TEMP"):
+            render(CLEAN, "CLEAN_NOZZLE", printer=clean_printer(), params={"WIPE_TEMP": "140"})
+        with self.assertRaisesRegex(ValueError, r"140\.0 C.*150\.0 C.*variable_wipe_temp"):
+            render(CLEAN, "CLEAN_NOZZLE", printer=clean_printer(wipe_temp=140))
 
     def test_verification_helpers_reject_incomplete_operations(self):
         printer = clean_printer(homed="", temperature=20)

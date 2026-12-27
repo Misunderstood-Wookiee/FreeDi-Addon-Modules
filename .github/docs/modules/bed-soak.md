@@ -2,6 +2,8 @@
 
 Source file: `Bed Soak/bed_soak_module.cfg`
 
+Module version: `1.6.2`
+
 Download: [bed_soak_module.cfg](../../../Modules/Bed%20Soak/bed_soak_module.cfg)
 
 ## Quick Navigation
@@ -23,7 +25,10 @@ Download: [bed_soak_module.cfg](../../../Modules/Bed%20Soak/bed_soak_module.cfg)
 
 ## Purpose
 
-Waits for the bed to reach the resolved soak target temperature floor and then performs a material-aware soak to improve thermal stability before printing.
+When needed, waits for the bed to approach a target temperature and then waits for a material-specific soak time.
+
+> [!WARNING]
+> `BED_SOAK` does **not** turn on the bed heater or set its target. Set a suitable heater target before calling it. If the bed cannot reach the requested temperature, the wait can continue indefinitely.
 
 ## Parameters
 
@@ -38,9 +43,8 @@ Common OrcaSlicer/Bambu-style aliases normalized by this macro include `TPU-Aero
 
 1. Normalizes material name into known families.
 2. Determines if soak is required using material class, resolved soak temperature, or force override.
-3. Checks the bed's current temperature against the resolved soak target. If it is already at or above target (bed was manually preheated), the soak is skipped even when it would otherwise be required, unless `FORCE_SOAK=True`.
-4. Waits for the soak target floor with `TEMPERATURE_WAIT` (minimum threshold only).
-5. Applies material-specific soak duration.
+3. If the bed is already within `0.5` C of the target or hotter, skips the soak unless `FORCE_SOAK=True`. This checks temperature, not how long the bed has been warm.
+4. Waits for at least target minus `0.5` C, then waits for the material-specific duration. The existing heater target remains unchanged.
 6. Emits status messages for operator visibility, including a distinct message when skipped due to preheat.
 
 The compact `M117` display uses the `BED: ` prefix and shows the soak duration when active. Full material and temperature details remain in the console.
@@ -48,10 +52,11 @@ The compact `M117` display uses the `BED: ` prefix and shows the soak duration w
 ## Typical Usage
 
 ```gcode
-BED_SOAK MATERIAL={material} BED_TEMP={bed_temperature} FORCE_SOAK=False
+SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=75
+BED_SOAK MATERIAL=PETG BED_TEMP=75 FORCE_SOAK=False
 ```
 
-If the caller does not pass a soak target temperature, `BED_SOAK` falls back to the current `printer.heater_bed.target` value. This allows use in a `PRINT_START` flow where the bed target was already set earlier.
+If the caller omits the target, `BED_SOAK` uses the current `printer.heater_bed.target`. A target of `0` or less falls back to `60` C, but does not turn on the heater.
 
 ## Recommended PRINT_START Parameters
 
@@ -63,7 +68,7 @@ Add these parameters to your `PRINT_START` macro if you want to drive this modul
 
 This module only uses `FORCE_SOAK`. It does not read `FORCE_PA`.
 
-For a full `PRINT_START` example showing parameter definitions for both modules together, see [Getting Started](../getting-started.md).
+Set the bed heater target before calling `BED_SOAK`. For a combined example, see [Getting Started](../getting-started.md).
 
 Typical `PRINT_START` usage inside Klipper:
 
@@ -83,7 +88,7 @@ If you are using both Bed Soak and Dynamic Pressure Advance in the same `PRINT_S
 
 These examples show what to add in slicer start G-code so the values are available to your Klipper `PRINT_START` macro.
 
-For this module by itself, only `FORCE_SOAK` needs to be passed. `FORCE_PA` belongs to the Dynamic Pressure Advance module and should only be added if your `PRINT_START` also calls `DYNAMIC_PRESSURE_ADVANCE`.
+Of the force flags, only `FORCE_SOAK` applies to this module. Verify slicer placeholders for your version and ensure your `PRINT_START` accepts the parameters shown.
 
 ### PrusaSlicer
 
@@ -126,7 +131,7 @@ Reinforced `CF` and `GF` variants add 30 seconds unless they normalize to `PLA`,
 
 ## Debug and Testing (Before Printing)
 
-Run these from the Klipper console (Mainsail/Fluidd) to validate parameter flow and macro behavior before launching a real print.
+Set the bed heater to the requested target before running these from the Klipper console. Except for the preheated tests, start with the bed below target minus `0.5` C; otherwise the macro skips unless forced. The waits are real and block the macro.
 
 ### Minimal Test Set
 
@@ -136,17 +141,10 @@ Use this compact matrix to verify each decision path.
 |---|---|---|
 | Force-path sanity check (low-temp material) | `BED_SOAK MATERIAL=PLA BED_TEMP=60 FORCE_SOAK=True` | Soak runs, about `1.5` minutes |
 | Skip-path sanity check (low-temp material) | `BED_SOAK MATERIAL=PLA BED_TEMP=60 FORCE_SOAK=False` | Soak is skipped |
-| Mid-temp family timing | `BED_SOAK MATERIAL=PETG BED_TEMP=75 FORCE_SOAK=False` | Soak runs, about `2.0` minutes |
-| Engineering family timing | `BED_SOAK MATERIAL=NYLON BED_TEMP=90 FORCE_SOAK=False` | Soak runs, about `5.0` minutes |
-| Foaming TPU alias normalization | `BED_SOAK MATERIAL=TPU-Aero BED_TEMP=45 FORCE_SOAK=True` | Maps to `TPU_AIR`, about `1.0` minute |
-| PEBA alias normalization | `BED_SOAK MATERIAL=PEBAX BED_TEMP=70 FORCE_SOAK=False` | Maps to `PEBA`, about `2.0` minutes |
-| Reinforced blend penalty | `BED_SOAK MATERIAL=PA-CF BED_TEMP=100 FORCE_SOAK=False` | Nylon-class soak plus `+30s` (`~5.5` min) |
-| PET-family alias behavior | `BED_SOAK MATERIAL=PET-CF BED_TEMP=80 FORCE_SOAK=False` | `PET` timing (`2.5` min) plus `+30s` (`~3.0` min) |
-| Bed target fallback | `SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60` then `BED_SOAK MATERIAL=PLA FORCE_SOAK=False` | Uses `heater_bed.target` when `BED_TEMP` is omitted |
-| Explicit target override | `BED_SOAK MATERIAL=PETG BED_TEMP=75 FORCE_SOAK=False` | Wait floor is based on `75` C, not previous target |
+| Material timing | `BED_SOAK MATERIAL=PETG BED_TEMP=75 FORCE_SOAK=False` | Soak runs, about `2.0` minutes |
+| Reinforced material | `BED_SOAK MATERIAL=PA-CF BED_TEMP=100 FORCE_SOAK=False` | Nylon-class soak plus `30` seconds |
 | Preheated skip | Preheat bed to `80` C (`SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=80`, wait to reach it) then `BED_SOAK MATERIAL=ABS BED_TEMP=80 FORCE_SOAK=False` | Soak skipped with a "bed already preheated" message even though `ABS` normally requires soak |
 | Preheated but forced | Same preheat as above then `BED_SOAK MATERIAL=ABS BED_TEMP=80 FORCE_SOAK=True` | Soak still runs; `FORCE_SOAK=True` overrides the preheat skip |
-| PRINT_START parameter pass-through | `PRINT_START MATERIAL=PLA BED_TEMP=60 EXTRUDER_TEMP=210 FORCE_SOAK=False` | No unknown-parameter errors |
 
 ### Optional Alias Spot-Checks
 
@@ -167,12 +165,11 @@ Suggested aliases to rotate through:
 - `Support for PLA-PETG`
 - `Support for PET-PA`
 
-Tip: watch the first `BED_SOAK active/skipped` line and the later `Bed soaking for ... minutes` line. Together they confirm alias matching, soak decision, and final duration.
+Quote material names containing spaces, for example `MATERIAL="Support for PET-PA"`. Check the console for the soak decision and duration.
 
 ## Notes
 
-- Soak temperature resolution order is `BED_TEMP` -> `bed_target_temp` -> `printer.heater_bed.target` -> `60` C.
-- Soak may be skipped when conditions do not require it.
-- Soak is also skipped when the bed's current temperature is already at or above the resolved soak target (within `0.5` C), since manually preheating the bed ahead of time already satisfies the thermal stabilization this macro provides. Set `FORCE_SOAK=True` to soak anyway.
+- Target order is `BED_TEMP`, `BED_TARGET_TEMP`, then `printer.heater_bed.target`. A missing or nonpositive resolved target falls back to `60` C.
+- The preheat skip does not verify how long the bed has been warm. Use `FORCE_SOAK=True` when a timed soak is needed.
 - This macro is blocking by design while soak is running. Console commands entered during soak are queued and execute after the macro returns.
 - The wait step uses only `MINIMUM` (no `MAXIMUM`) to reduce long stalls from normal PID overshoot.

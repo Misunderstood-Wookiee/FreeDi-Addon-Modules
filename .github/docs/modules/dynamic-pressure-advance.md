@@ -2,6 +2,8 @@
 
 Source file: `Dynamic Pressure Advance/dynamic_pressure_advance_module.cfg`
 
+Module version: `1.7.3`
+
 Download: [dynamic_pressure_advance_module.cfg](../../../Modules/Dynamic%20Pressure%20Advance/dynamic_pressure_advance_module.cfg)
 
 ## Quick Navigation
@@ -10,6 +12,7 @@ Download: [dynamic_pressure_advance_module.cfg](../../../Modules/Dynamic%20Press
 - [Purpose](#purpose)
 - [Parameters](#parameters)
 - [Behavior Summary](#behavior-summary)
+- [Material Default Buckets](#material-default-buckets)
 - [Start G-code Example](#start-g-code-example)
 - [Recommended PRINT_START Parameters](#recommended-print_start-parameters)
 - [Slicer Examples](#slicer-examples)
@@ -29,23 +32,23 @@ Selects a pressure advance value using slicer input, material defaults, nozzle s
 
 - `PRESSURE_ADVANCE=<float>`: Optional slicer-provided pressure advance.
 - `MATERIAL=<string>`: Material profile name, for example `PLA`, `PETG-CF`, `PA12-CF`, `PPS-CF`, `TPU-Aero`.
-- `NOZZLE=<float>`: Nozzle diameter in mm. Default is `0.4`.
+- `NOZZLE=<float>`: Nozzle diameter in mm. Default is `0.4`; it is not read from the printer configuration.
 - `FORCE_PA=<bool-string>`: `True` or `False`. When `True`, ignores slicer pressure advance and uses module defaults.
 - `SMOOTH_TIME=<float>`: Optional pressure advance smooth time. When omitted, the material default is used.
 
 ## Behavior Summary
 
 1. Normalizes material family from `MATERIAL`.
-2. Supports Bed Soak-aligned families and aliases, including `PCTG`, `PET`, `PP`, `PEBA`, `TPU_AIR`, `PPA`, `PPS`, `PA6`, `PA11`, `PA12`, and `PAHT`.
+2. Recognizes common families and aliases, including `PCTG`, `PET`, `PP`, `PEBA`, `TPU_AIR`, `PPA`, `PPS`, `PA6`, `PA11`, `PA12`, and `PAHT`.
 3. Selects base default pressure advance by material.
-4. Applies nozzle-based scaling factor.
-5. Chooses slicer value unless `FORCE_PA=True`.
+4. Applies nozzle-based scaling to the material default, not to a valid slicer value.
+5. Chooses a valid slicer value unless `FORCE_PA=True`.
 6. Validates pressure advance with a strict safe range of `> 0.005` and `<= 0.5`.
 7. If slicer pressure advance is valid but high (`> 0.25`), it is accepted and a warning is emitted for visibility.
 8. If slicer pressure advance is invalid (nonnumeric, `<= 0.005`, or `> 0.5`), logs a warning with `action_respond_info` and falls back to the detected material default (including nozzle scaling), unless `FORCE_PA=True`.
 9. If the material-derived fallback is out of safe range, an emergency fallback of `0.042` is used.
 10. If any computed pressure advance still ends up out of range, it is reset to the material-derived fallback with a warning.
-11. Uses the material smooth time when omitted, nonnumeric, or nonpositive; invalid supplied values are reported. Positive overrides are clamped to `0.015`–`0.2`, with the source and any clamp reported.
+11. Uses the material smooth time when omitted, nonnumeric, or nonpositive; invalid supplied values are reported. The selected smooth time is clamped to `0.015`–`0.2`, with the source and any clamp reported.
 12. Applies values via `SET_PRESSURE_ADVANCE`.
 
 The `M117` display uses compact source tags: `S` for slicer, `M` for material default, and `F` for PA fallback, with spaces after the `PA:` and `ST:` labels. An additional `!` after the PA tag indicates `FORCE_PA=True`. A clamped slicer smooth time retains the `S` tag; full details remain in the console.
@@ -53,6 +56,8 @@ The `M117` display uses compact source tags: `S` for slicer, `M` for material de
 For smooth time, the `slicer` source and `S` tag mean that a valid `SMOOTH_TIME` parameter reached this macro. They do not distinguish a slicer value from one added by `PRINT_START`. `FORCE_PA` does not override smooth time.
 
 ## Material Default Buckets
+
+The pressure advance and smooth time maps are near the top of the macro, above the "DO NOT EDIT" warning. Edit them to match your printer. Slicer values still take precedence as described above.
 
 Current default pressure advance map (before nozzle scaling):
 
@@ -87,7 +92,7 @@ Material smooth time defaults:
 - `PEBA`: `0.050`
 - `TPU`, `TPU_AIR`: `0.055`
 
-Note: these values are machine-dependent safe defaults and should be tuned for your printer/extruder.
+These are starting values, not verified settings for every machine. Tune them for your printer and filament.
 
 ## Start G-code Example
 
@@ -135,7 +140,7 @@ Do not default `smooth_time` to a number such as `0.04` in `PRINT_START`: passin
 
 These examples show what to add in slicer start G-code so the values are available to your Klipper `PRINT_START` macro.
 
-For this module by itself, only `FORCE_PA` needs to be passed. `FORCE_SOAK` belongs to the Bed Soak module and should only be added if your `PRINT_START` also calls `BED_SOAK`.
+Of the force flags, only `FORCE_PA` applies to this module. Verify slicer placeholders for your version and ensure your `PRINT_START` accepts the parameters shown.
 
 ### PrusaSlicer
 
@@ -177,33 +182,20 @@ In Cura, pressure advance is usually better left to the Klipper module unless yo
 
 ## Debug and Testing (Before Printing)
 
-Run these from the Klipper console (Mainsail/Fluidd) to validate pressure advance inputs and fallback behavior before launching a real print.
+Run these from the Klipper console before printing. Expected numeric results assume the supplied material maps have not been edited. Each command changes the printer's active pressure advance and smooth time.
 
 ### Compatibility Test Matrix
 
-Use this matrix to validate material compatibility with Bed Soak families, alias mapping, wrapper compatibility, and safety paths.
+Use these examples to check selection, fallback, and the compatibility wrapper:
 
 | Goal | Command | Expected |
 |---|---|---|
 | Material defaults and nozzle scaling | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ASA NOZZLE=0.6` | PA `0.034`, smooth time `0.030` |
-| Larger nozzle | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ASA NOZZLE=0.8` | PA `0.030`, smooth time `0.030` |
-| Medium nozzle | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ASA NOZZLE=0.5` | PA `0.037`, smooth time `0.030` |
-| Smaller nozzle | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ASA NOZZLE=0.3` | PA `0.048`, smooth time `0.030` |
-| Material smooth time override | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=TPU NOZZLE=0.4 SMOOTH_TIME=0.020` | PA `0.160`, smooth time `0.020` |
-| Baseline default path | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PLA NOZZLE=0.4 FORCE_PA=True SMOOTH_TIME=0.04` | Uses PLA default bucket and nozzle scaling |
 | Slicer passthrough in range | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PETG PRESSURE_ADVANCE=0.05 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | Uses slicer value |
 | Invalid low slicer PA fallback | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PETG PRESSURE_ADVANCE=-1 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | Warns and falls back to material default |
-| High-but-allowed slicer PA warning | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PLA PRESSURE_ADVANCE=0.30 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | Accepts value and warns about high PA |
-| Smooth-time upper clamp | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ABS PRESSURE_ADVANCE=0.06 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=1.0` | Clamps to `0.2` |
-| Smooth-time lower clamp | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ABS PRESSURE_ADVANCE=0.06 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.005` | Clamps to `0.015` |
-| Bed Soak parity: PCTG family | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PCTG NOZZLE=0.4 FORCE_PA=True SMOOTH_TIME=0.04` | Maps to `PCTG` bucket |
-| Bed Soak parity: PET family alias | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PET-CF NOZZLE=0.4 FORCE_PA=True SMOOTH_TIME=0.04` | Maps to `PET` bucket |
-| Bed Soak parity: foaming TPU alias | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=TPU-Aero NOZZLE=0.4 FORCE_PA=True SMOOTH_TIME=0.04` | Maps to `TPU_AIR` bucket |
-| Bed Soak parity: PEBA alias | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PEBAX NOZZLE=0.4 FORCE_PA=True SMOOTH_TIME=0.04` | Maps to `PEBA` bucket |
-| Bed Soak parity: nylon composite alias | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PA12-CF NOZZLE=0.4 FORCE_PA=True SMOOTH_TIME=0.04` | Maps to `PA12` bucket |
-| Bed Soak parity: support blend alias | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=Support for PET-PA NOZZLE=0.4 FORCE_PA=True SMOOTH_TIME=0.04` | Maps to `NYLON` bucket |
+| Smooth-time upper clamp | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ABS PRESSURE_ADVANCE=0.06 SMOOTH_TIME=1.0` | Clamps smooth time to `0.2` |
+| Material alias | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=TPU-Aero NOZZLE=0.4 FORCE_PA=True` | Uses the `TPU_AIR` defaults |
 | Compatibility wrapper pass-through | `ADAPTIVE_PRESSURE_ADVANCE MATERIAL=PETG PRESSURE_ADVANCE=0.05 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | Produces same result as direct macro call |
-| PRINT_START integration path | `PRINT_START MATERIAL=PLA BED_TEMP=60 EXTRUDER_TEMP=210 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | No unknown-parameter errors |
 
 Tip: Use `FORCE_PA=True` while validating material bucket mapping so slicer values do not mask classification behavior.
 
@@ -215,4 +207,4 @@ If the log reports `smooth time: 0.040 source: slicer` when no smooth time was s
 - `ADAPTIVE_PRESSURE_ADVANCE` remains available as a compatibility wrapper for existing start macros.
 - `FORCE_PA=True` is useful for enforcing printer-tuned defaults.
 - Tune material defaults in the module file for your machine and filament.
-- Invalid slicer PA values no longer hard-stop the macro; they are handled safely with warning messages and material-aware fallback.
+- Invalid slicer PA values produce a warning and use the material-aware fallback.
