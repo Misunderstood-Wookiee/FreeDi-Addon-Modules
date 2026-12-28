@@ -45,9 +45,14 @@ Common OrcaSlicer/Bambu-style aliases normalized by this macro include `TPU-Aero
 
 ```mermaid
 flowchart TD
-    A["Resolve material and target"] --> B["Decide whether to soak"]
-    B --> C["If needed, wait for bed"]
-    C --> D["If needed, timed soak"]
+    A[Resolve material and target] --> B{Soak needed?}
+    B -->|No| C[Skip soak]
+    B -->|Yes| D{Bed preheated?}
+    D -->|Yes| E{Force soak?}
+    E -->|No| C
+    E -->|Yes| F[Run timed soak]
+    D -->|No| G[Wait for bed]
+    G --> F
 ```
 
 The macro runs a soak when `FORCE_SOAK=True`, the target is at least `70` C, or the material is in a high-temperature family. Otherwise, it skips the soak. It also skips when the bed is already at or above the target minus `0.5` C, unless `FORCE_SOAK=True`.

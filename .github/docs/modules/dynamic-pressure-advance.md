@@ -42,11 +42,16 @@ Selects a pressure advance value using slicer input, material defaults, nozzle s
 
 ```mermaid
 flowchart TD
-    A["Normalize MATERIAL"] --> B["Resolve material default"]
-    B --> C["Scale default by nozzle"]
-    C --> D["Select pressure advance source"]
-    D --> E["Resolve smooth time"]
-    E --> F["SET_PRESSURE_ADVANCE"]
+    A[Normalize material] --> B[Get material default]
+    B --> C[Scale for nozzle]
+    C --> D{Force default?}
+    D -->|Yes| E[Use scaled default]
+    D -->|No| F{Slicer PA valid?}
+    F -->|Yes| G[Use slicer PA]
+    F -->|No| E
+    E --> H[Resolve smooth time]
+    G --> H
+    H --> I[Set pressure advance]
 ```
 
 The source selection is:

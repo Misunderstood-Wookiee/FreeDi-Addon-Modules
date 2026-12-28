@@ -29,10 +29,10 @@ The sequences module depends on the core module. Both use a configured output pi
 Load order requirement:
 
 ```mermaid
-flowchart TD
-    A["Printer configuration"] --> B["Core module"]
-    B --> C["Sequences module"]
-    C --> D["Sequence macros"]
+flowchart LR
+    A[Printer config] --> B[Core module]
+    B --> C[Sequences module]
+    C --> D[Sequence macros]
 ```
 
 ## Core Effect Macros
