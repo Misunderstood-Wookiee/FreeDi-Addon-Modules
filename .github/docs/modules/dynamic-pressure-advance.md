@@ -30,26 +30,31 @@ Selects a pressure advance value using slicer input, material defaults, nozzle s
 
 ## Parameters
 
-- `PRESSURE_ADVANCE=<float>`: Optional slicer-provided pressure advance.
-- `MATERIAL=<string>`: Material profile name, for example `PLA`, `PETG-CF`, `PA12-CF`, `PPS-CF`, `TPU-Aero`.
-- `NOZZLE=<float>`: Nozzle diameter in mm. Default is `0.4`; it is not read from the printer configuration.
-- `FORCE_PA=<bool-string>`: `True` or `False`. When `True`, ignores slicer pressure advance and uses module defaults.
-- `SMOOTH_TIME=<float>`: Optional pressure advance smooth time. When omitted, the material default is used.
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `PRESSURE_ADVANCE` | Float | None | Optional slicer-provided pressure advance |
+| `MATERIAL` | String | `GENERIC` | Material profile name, such as `PLA`, `PETG-CF`, or `TPU-Aero` |
+| `NOZZLE` | Float | `0.4` | Nozzle diameter in mm; not read from printer configuration |
+| `FORCE_PA` | Boolean string | `False` | When `True`, ignore slicer pressure advance and use module defaults |
+| `SMOOTH_TIME` | Float | Material default | Optional pressure-advance smooth time |
 
 ## Behavior Summary
 
-1. Normalizes material family from `MATERIAL`.
-2. Recognizes common families and aliases, including `PCTG`, `PET`, `PP`, `PEBA`, `TPU_AIR`, `PPA`, `PPS`, `PA6`, `PA11`, `PA12`, and `PAHT`.
-3. Selects base default pressure advance by material.
-4. Applies nozzle-based scaling to the material default, not to a valid slicer value.
-5. Chooses a valid slicer value unless `FORCE_PA=True`.
-6. Validates pressure advance with a strict safe range of `> 0.005` and `<= 0.5`.
-7. If slicer pressure advance is valid but high (`> 0.25`), it is accepted and a warning is emitted for visibility.
-8. If slicer pressure advance is invalid (nonnumeric, `<= 0.005`, or `> 0.5`), logs a warning with `action_respond_info` and falls back to the detected material default (including nozzle scaling), unless `FORCE_PA=True`.
-9. If the material-derived fallback is out of safe range, an emergency fallback of `0.042` is used.
-10. If any computed pressure advance still ends up out of range, it is reset to the material-derived fallback with a warning.
-11. Uses the material smooth time when omitted, nonnumeric, or nonpositive; invalid supplied values are reported. The selected smooth time is clamped to `0.015`–`0.2`, with the source and any clamp reported.
-12. Applies values via `SET_PRESSURE_ADVANCE`.
+```mermaid
+flowchart TD
+    A[Normalize MATERIAL] --> B[Resolve material default]
+    B --> C[Apply nozzle scaling]
+    C --> D{FORCE_PA=True?}
+    D -->|Yes| E[Use material default]
+    D -->|No| F{Slicer pressure advance valid?}
+    F -->|Yes| G[Use slicer value]
+    F -->|No| E
+    E --> H[Resolve smooth time]
+    G --> H
+    H --> I[SET_PRESSURE_ADVANCE]
+```
+
+Pressure advance is valid when it is greater than `0.005` and no greater than `0.5`. A valid slicer value greater than `0.25` is accepted with a warning. Invalid values fall back to the material default with nozzle scaling.
 
 The `M117` display uses compact source tags: `S` for slicer, `M` for material default, and `F` for PA fallback, with spaces after the `PA:` and `ST:` labels. An additional `!` after the PA tag indicates `FORCE_PA=True`. A clamped slicer smooth time retains the `S` tag; full details remain in the console.
 
@@ -61,16 +66,18 @@ The pressure advance and smooth time maps are near the top of the macro, above t
 
 Current default pressure advance map (before nozzle scaling):
 
-- `PLA`: `0.020`
-- `PETG`, `PCTG`: `0.095`
-- `PET`, `PC/POLYCARBONATE`: `0.090`
-- `ABS`, `ASA`, `PVA`, `HIPS`: `0.040`
-- `TPU`, `TPU_AIR`: `0.160`
-- `PEBA`: `0.140`
-- `NYLON`, `PA6`, `PA11`, `PA12`, `PAHT`, `PPA`: `0.110`
-- `PPS`: `0.100`
-- `PP`: `0.070`
-- `GENERIC`: `0.040`
+| Material family | Pressure advance |
+|---|---:|
+| `PLA` | `0.020` |
+| `PETG`, `PCTG` | `0.095` |
+| `PET`, `PC/POLYCARBONATE` | `0.090` |
+| `ABS`, `ASA`, `PVA`, `HIPS` | `0.040` |
+| `TPU`, `TPU_AIR` | `0.160` |
+| `PEBA` | `0.140` |
+| `NYLON`, `PA6`, `PA11`, `PA12`, `PAHT`, `PPA` | `0.110` |
+| `PPS` | `0.100` |
+| `PP` | `0.070` |
+| `GENERIC` | `0.040` |
 
 Nozzle scaling factors (diameters in mm):
 
@@ -84,13 +91,15 @@ Nozzle scaling factors (diameters in mm):
 | > `0.2` and <= `0.25` | `1.35` |
 | <= `0.2` | `1.50` |
 
-Material smooth time defaults:
+Material smooth-time defaults:
 
-- `ABS`, `ASA`, `HIPS`: `0.030`
-- `PLA`, `PVA`, `GENERIC`: `0.040`
-- `PETG`, `PCTG`, `PET`, `NYLON`, `PA6`, `PA11`, `PA12`, `PAHT`, `PPA`, `PPS`, `PC/POLYCARBONATE`, `PP`: `0.045`
-- `PEBA`: `0.050`
-- `TPU`, `TPU_AIR`: `0.055`
+| Material family | Smooth time |
+|---|---:|
+| `ABS`, `ASA`, `HIPS` | `0.030` |
+| `PLA`, `PVA`, `GENERIC` | `0.040` |
+| `PETG`, `PCTG`, `PET`, `NYLON`, `PA6`, `PA11`, `PA12`, `PAHT`, `PPA`, `PPS`, `PC/POLYCARBONATE`, `PP` | `0.045` |
+| `PEBA` | `0.050` |
+| `TPU`, `TPU_AIR` | `0.055` |
 
 These are starting values, not verified settings for every machine. Tune them for your printer and filament.
 

@@ -2,9 +2,13 @@
 
 ## Prerequisites
 
-Caselight Effects requires FreeDi Firmware and FreeDi base machine configuration files. The other modules are designed for FreeDi workflows and may also work with standard Klipper or Kalico; validate them for your printer.
+| Requirement | Applies to |
+|---|---|
+| FreeDi Firmware and FreeDi base machine configuration | Caselight Effects |
+| FreeDi-compatible workflow or validated standard Klipper/Kalico setup | Dynamic Pressure Advance, Adaptive Line Purge, Bed Soak |
+| Standard Klipper or supported X-Series printer configuration | Clean Nozzle |
 
-Klipper must be able to find each module through your configuration's include paths.
+Klipper must be able to find each module through the configuration include path.
 
 ## Installation
 
@@ -16,22 +20,35 @@ Klipper must be able to find each module through your configuration's include pa
 
 ## Recommended Validation Flow
 
-1. Review each module's setup and safety notes, then verify clearances and heater targets before testing from the console.
-2. Confirm there are no unknown command errors.
-3. Confirm expected `RESPOND` and display messages appear.
-4. Add macros to slicer start G-code only after manual verification.
+| Step | Action |
+|---:|---|
+| 1 | Review setup and safety notes; verify clearances and heater targets |
+| 2 | Run the macro manually from the console |
+| 3 | Confirm that no unknown-command errors occur |
+| 4 | Confirm expected `RESPOND` and display messages |
+| 5 | Add the macro to slicer start G-code only after manual verification |
+
+```mermaid
+flowchart LR
+    A[Install module includes] --> B[Review setup and safety]
+    B --> C[Test from console]
+    C --> D[Verify output and motion]
+    D --> E[Add to PRINT_START]
+```
 
 ## Slicer Integration Notes
 
-- Pass string values for booleans as `True` or `False` where required.
-- Keep parameter names exact (for example `SMOOTH_TIME`, not `SMOOTHTIME`).
-- If slicer variables are unavailable, use fixed literals where needed or omit optional parameters to use module defaults.
+| Convention | Example |
+|---|---|
+| Boolean strings | `True` or `False` |
+| Parameter names | Uppercase and exact, such as `SMOOTH_TIME` |
+| Missing slicer variables | Use fixed values or omit optional parameters |
 
 ## Combined PRINT_START Example
 
 If you are using both Dynamic Pressure Advance and Bed Soak, your `PRINT_START` macro should explicitly define the parameters those modules expect before calling them.
 
-Example `PRINT_START` macro fragment. It starts the bed heater before `BED_SOAK`; the soak macro does not do that itself:
+The following `PRINT_START` fragment starts the bed heater before `BED_SOAK`; the soak macro does not control the heater itself:
 
 ```gcode
 [gcode_macro PRINT_START]

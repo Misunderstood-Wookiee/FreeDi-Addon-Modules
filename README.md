@@ -3,51 +3,46 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/Misunderstood-Wookiee/FreeDi-Addon-Modules/blob/main/LICENSE)
 [![Docs](https://img.shields.io/badge/docs-online-blueviolet)](https://github.com/Misunderstood-Wookiee/FreeDi-Addon-Modules/tree/main/.github/docs)
 ![Validate Klipper Macros](https://github.com/Misunderstood-Wookiee/FreeDi-Addon-Modules/actions/workflows/klipper_config_validation.yml/badge.svg?branch=main)
+
 # FreeDi-Addon-Modules
 
-Collection of Klipper add-on modules designed to work alongside FreeDi machine configurations.
+Reusable Klipper add-on modules for FreeDi-based printer configurations.
 
-## Compatibility Requirements
+## Compatibility
 
-- Caselight Effects requires FreeDi Firmware and FreeDi base machine configuration files.
-- Dynamic Pressure Advance, Adaptive Line Purge, Clean Nozzle and Bed Soak are designed for FreeDi workflows but may also work on standard mainline Klipper/Kalico firmware depending on printer configuration.
+| Module | Compatibility |
+|---|---|
+| Caselight Effects | Requires FreeDi Firmware and the FreeDi base machine configuration |
+| Dynamic Pressure Advance | Designed for FreeDi; may work with standard Klipper or Kalico |
+| Adaptive Line Purge | Designed for FreeDi; may work with standard Klipper or Kalico |
+| Bed Soak | Designed for FreeDi; may work with standard Klipper or Kalico |
+| Clean Nozzle | Designed for general Klipper; also suitable for supported X-Series printers |
 
-For non-FreeDi stacks, treat these modules as use-at-your-own-risk and validate behavior before production prints.
+For non-FreeDi systems, validate every module before using it for a production print.
 
-## Repository Overview
+## Modules
 
-This repository contains reusable configuration modules that extend printer behavior with optional quality-of-life features and effects.
-
-Current modules include:
-
-- Dynamic Pressure Advance
-- Adaptive Line Purge
-- Bed Soak
-- Caselight Effects
-- Clean Nozzle
+| Module | Purpose |
+|---|---|
+| [Dynamic Pressure Advance](.github/docs/modules/dynamic-pressure-advance.md) | Select material-aware pressure advance and smooth-time values |
+| [Adaptive Line Purge](.github/docs/modules/adaptive-line-purge.md) | Place a purge line near the print area |
+| [Bed Soak](.github/docs/modules/bed-soak.md) | Wait for bed temperature and material-specific soak time |
+| [Caselight Effects](.github/docs/modules/caselight-effects.md) | Run lighting effects and predefined sequences |
+| [Clean Nozzle](.github/docs/modules/clean-nozzle.md) | Wipe the nozzle using a configured brush path |
 
 ## Documentation
 
-Full project documentation is provided in the GitHub docs pages in this repository:
-
-- [GitHub Docs Home](.github/docs/README.md)
-- [Repository Overview](.github/docs/RepositoryOverview.md)
-- [Getting Started](.github/docs/getting-started.md)
-- [Dynamic Pressure Advance](.github/docs/modules/dynamic-pressure-advance.md)
-- [Adaptive Line Purge](.github/docs/modules/adaptive-line-purge.md)
-- [Bed Soak](.github/docs/modules/bed-soak.md)
-- [Caselight Effects](.github/docs/modules/caselight-effects.md)
-- [Clean Nozzle](.github/docs/modules/clean-nozzle.md)
-
-As new modules are added or existing modules are updated, corresponding documentation updates will be published in these GitHub docs pages.
+- [Documentation home](.github/docs/README.md)
+- [Repository overview](.github/docs/RepositoryOverview.md)
+- [Getting started](.github/docs/getting-started.md)
 
 ## Offline Tests
 
-The GitHub Actions workflow runs template compilation and behavior tests for all modules on configuration and test changes. Run them locally with Python 3 and Jinja2:
+The GitHub Actions workflow validates all module configurations and behavior. Run the same tests locally with Python 3 and Jinja2:
 
 ```shell
 python -m pip install jinja2
 python -m unittest discover -s tests -v
 ```
 
-These tests render macros with simulated printer state; they do not run Klipper, execute G-code, or verify printer hardware. Validate configuration and motion on your printer before use.
+These tests render macros with simulated printer state. They do not run Klipper, execute G-code, or verify printer hardware. Validate configuration and motion on the printer before use.

@@ -32,20 +32,26 @@ When needed, waits for the bed to approach a target temperature and then waits f
 
 ## Parameters
 
-- `MATERIAL=<string>`: Material profile name, for example `PLA`, `PLA+`, `TPU AIR`, `PEBA`, `PETG-CF`, `ABS`.
-- `BED_TEMP=<int>`: Preferred explicit soak target temperature in C.
-- `bed_target_temp=<int>`: Optional soak target alias accepted for start macro compatibility.
-- `FORCE_SOAK=<bool-string>`: `True` or `False`. Forces soak when `True`.
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `MATERIAL` | String | `GENERIC` | Material profile name, such as `PLA`, `TPU AIR`, or `PETG-CF` |
+| `BED_TEMP` | Integer | Heater target | Preferred explicit soak target in degrees Celsius |
+| `bed_target_temp` | Integer | None | Compatibility alias for `BED_TEMP` |
+| `FORCE_SOAK` | Boolean string | `False` | When `True`, force the timed soak even if the bed is preheated |
 
 Common OrcaSlicer/Bambu-style aliases normalized by this macro include `TPU-Aero`, `LW-TPU`, `PEBAX`, `PA-CF`, `PA-GF`, `PETG HF`, `Support for PLA-PETG`, and `Support for PET-PA`.
 
 ## Behavior Summary
 
-1. Normalizes material name into known families.
-2. Determines if soak is required using material class, resolved soak temperature, or force override.
-3. If the bed is already within `0.5` C of the target or hotter, skips the soak unless `FORCE_SOAK=True`. This checks temperature, not how long the bed has been warm.
-4. Waits for at least target minus `0.5` C, then waits for the material-specific duration. The existing heater target remains unchanged.
-6. Emits status messages for operator visibility, including a distinct message when skipped due to preheat.
+```mermaid
+flowchart TD
+    A[Resolve material and bed target] --> B{Bed at or above target minus 0.5 C?}
+    B -->|Yes| C{FORCE_SOAK=True?}
+    C -->|No| D[Skip soak]
+    C -->|Yes| E[Run timed soak]
+    B -->|No| F[Wait for bed temperature]
+    F --> E
+```
 
 The compact `M117` display uses the `BED: ` prefix and shows the soak duration when active. Full material and temperature details remain in the console.
 
@@ -118,14 +124,16 @@ PRINT_START MATERIAL={material_type} BED_TEMP={material_bed_temperature_layer_0}
 
 Approximate soak durations from current module logic:
 
-- `TPU AIR`, `LW-TPU`: 1 minute
-- `PLA`, `TPU`, `PVA`: 1.5 minutes
-- `PETG`, `PEBA`: 2 minutes
-- `PCTG`, `PET`: 2.5 minutes
-- `HIPS`: 3 minutes
-- `ABS`, `ASA`: 3.5 minutes
-- `PP`: 4 minutes
-- `PC`, `PPA`, `PPS`, `NYLON`, `PA6`, `PA11`, `PA12`, `PAHT`: 5 minutes
+| Material family | Soak duration |
+|---|---:|
+| `TPU AIR`, `LW-TPU` | 1 minute |
+| `PLA`, `TPU`, `PVA` | 1.5 minutes |
+| `PETG`, `PEBA` | 2 minutes |
+| `PCTG`, `PET` | 2.5 minutes |
+| `HIPS` | 3 minutes |
+| `ABS`, `ASA` | 3.5 minutes |
+| `PP` | 4 minutes |
+| `PC`, `PPA`, `PPS`, `NYLON`, `PA6`, `PA11`, `PA12`, `PAHT` | 5 minutes |
 
 Reinforced `CF` and `GF` variants add 30 seconds unless they normalize to `PLA`, `TPU`, or `PVA`.
 

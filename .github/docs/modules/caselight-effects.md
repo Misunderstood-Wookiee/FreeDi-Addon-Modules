@@ -28,37 +28,42 @@ The sequences module depends on the core module. Both use a configured output pi
 
 Load order requirement:
 
-1. Include `caselight_effects_core_module.cfg` first.
-2. Include `caselight_effects_sequences_module.cfg` second.
+```mermaid
+flowchart LR
+    A[Printer configuration] --> B[caselight_effects_core_module.cfg]
+    B --> C[caselight_effects_sequences_module.cfg]
+    C --> D[Sequence macros]
+```
 
 ## Core Effect Macros
 
-- `HEARTBEAT_CASELIGHT`
-- `FADE_CASELIGHT`
-- `WAVE_CASELIGHT`
-- `WAVE_SMOOTH_CASELIGHT`
-- `PULSE_CASELIGHT`
-
 These are reusable building blocks that can be called directly or chained together in custom sequences.
 
-- `HEARTBEAT_CASELIGHT BEATS=<count>`: Default `5`.
-- `FADE_CASELIGHT PULSES=<count>`: Default `2`.
-- `WAVE_CASELIGHT PULSES=<count>` and `WAVE_SMOOTH_CASELIGHT PULSES=<count>`: Default `3`.
-- `PULSE_CASELIGHT PULSES=<count> DURATION=<ms>`: Defaults `3` and `1000`. The actual cycle includes additional holds.
+| Macro | Parameters | Defaults |
+|---|---|---|
+| `HEARTBEAT_CASELIGHT` | `BEATS=<count>` | `BEATS=5` |
+| `FADE_CASELIGHT` | `PULSES=<count>` | `PULSES=2` |
+| `WAVE_CASELIGHT` | `PULSES=<count>` | `PULSES=3` |
+| `WAVE_SMOOTH_CASELIGHT` | `PULSES=<count>` | `PULSES=3` |
+| `PULSE_CASELIGHT` | `PULSES=<count> DURATION=<ms>` | `PULSES=3 DURATION=1000` |
+
+The pulse cycle includes additional hold periods.
 
 ## Predefined Sequence Macros
 
-- `PRINT_START_LIGHTS`
-- `PRINT_DONE_CELEBRATION`
-- `ERROR_ALERT`
-- `NOTIFICATION_SUBTLE`
-- `ATTENTION_NEEDED`
-- `AMBIENT_CALM`
-- `EMERGENCY_STOP_LIGHTS`
-- `PREHEAT_DONE`
-- `AMBIENT_LONG`
-- `STARTUP_LIGHTS`
-- `WIND_DOWN_LIGHTS`
+| Sequence | Typical use |
+|---|---|
+| `PRINT_START_LIGHTS` | Printer start |
+| `PRINT_DONE_CELEBRATION` | Successful print completion |
+| `ERROR_ALERT` | Error notification |
+| `NOTIFICATION_SUBTLE` | Low-intensity notification |
+| `ATTENTION_NEEDED` | Request operator attention |
+| `AMBIENT_CALM` | Calm ambient effect |
+| `EMERGENCY_STOP_LIGHTS` | Emergency-style lighting indication |
+| `PREHEAT_DONE` | Preheat completion |
+| `AMBIENT_LONG` | Extended ambient effect |
+| `STARTUP_LIGHTS` | Controller startup |
+| `WIND_DOWN_LIGHTS` | End-of-session effect |
 
 > [!WARNING]
 > `EMERGENCY_STOP_LIGHTS` is a lighting sequence, not an emergency stop. Do not rely on it to stop the printer or to run after an emergency shutdown.

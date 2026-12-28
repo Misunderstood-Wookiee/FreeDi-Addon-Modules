@@ -1,35 +1,27 @@
 # Repository Overview
 
-## What This Repository Contains
+FreeDi-Addon-Modules contains reusable Klipper configuration modules for FreeDi-based printers.
 
-FreeDi-Addon-Modules contains reusable Klipper module files for FreeDi-based printers.
+## Modules
 
-Included modules:
+| Module | Source file | Primary function |
+|---|---|---|
+| Dynamic Pressure Advance | `Modules/Dynamic Pressure Advance/dynamic_pressure_advance_module.cfg` | Material-aware pressure advance |
+| Adaptive Line Purge | `Modules/Adapative Line Purge/adaptive_line_purge.module.cfg` | Print-area-aware purge placement |
+| Bed Soak | `Modules/Bed Soak/bed_soak_module.cfg` | Temperature and timing-based bed soak |
+| Caselight Effects | `Modules/Caselight Effects/*.cfg` | Lighting effects and sequences |
+| Clean Nozzle | `Modules/X-Series 3/clean_nozzle.cfg` | Configurable nozzle wiping |
 
-- Dynamic Pressure Advance
-- Adaptive Line Purge
-- Bed Soak
-- Caselight Effects
-- Clean Nozzle
+## Compatibility
 
-## Required Platform Context
+| Stack | Guidance |
+|---|---|
+| FreeDi | Provides the required context for Caselight Effects |
+| Standard Klipper or Kalico | Dynamic Pressure Advance, Adaptive Line Purge, Clean Nozzle, and Bed Soak may work, but behavior must be validated |
 
-Compatibility guidance:
-
-1. Caselight Effects requires FreeDi Firmware and FreeDi base machine configuration files.
-2. Dynamic Pressure Advance, Adaptive Line Purge, Nozzle Clean and Bed Soak are designed for FreeDi workflows but may also work on standard mainline Klipper/Kalico firmware depending on your printer configuration.
-
-For non-FreeDi stacks, treat these modules as use-at-your-own-risk and validate behavior before production prints.
-
-## Module Source Files
-
-- `Dynamic Pressure Advance/dynamic_pressure_advance_module.cfg`
-- `Adapative Line Purge/adaptive_line_purge.module.cfg`
-- `Bed Soak/bed_soak_module.cfg`
-- `Caselight Effects/caselight_effects_core_module.cfg`
-- `Caselight Effects/caselight_effects_sequences_module.cfg`
-- `X-Series 3/clean_nozzle.cfg`
+> [!WARNING]
+> Caselight Effects requires FreeDi Firmware and FreeDi base machine configuration files. For any non-FreeDi system, validate module behavior before production use.
 
 ## Documentation Maintenance
 
-This GitHub docs set is maintained alongside module updates.
+This documentation set is maintained alongside module updates.

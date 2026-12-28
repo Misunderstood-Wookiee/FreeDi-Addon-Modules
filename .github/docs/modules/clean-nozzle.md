@@ -47,33 +47,37 @@ The macro cannot detect the bed or nearby obstacles; travel limits alone do not 
 
 Edit these `variable_*` entries in the module; they are not per-run `CLEAN_NOZZLE` parameters.
 
-- `variable_brush_configured`: Set to `1` only after checking the brush setup and travel path. Default `0` skips the wipe with a console message and does not move or heat.
-- `variable_begin_x`, `variable_begin_y`, `variable_begin_z`: Brush start position in mm. Example defaults: `-6.50`, `199.0`, `1.0`.
-- `variable_end_x`, `variable_end_y`, `variable_end_z`: Brush end position in mm. Example defaults: `-6.50`, `150`, `1.0`.
-- `variable_passes`: Number of wipe passes, at least `1`. Straight and zigzag return to the start each pass; random returns after the final pass. Default: `4`.
-- `variable_wipe_pattern`: `'straight'`, `'zigzag'`, or `'random'`. Default: `'straight'`.
-- `variable_brush_width`: Usable brush or pad width in mm, centered on the start/end XY line. Default `0` means not configured; zigzag and random require a positive width. Straight stays on the centerline.
-- `variable_zigzag_segments`: Segments in each one-way zigzag, from `2` to `100`. Default: `8`.
-- `variable_wipe_temp`: Target nozzle temperature in degrees Celsius when the nozzle is below the minimum. Default: `180`.
-- `variable_min_wipe_temp`: Minimum nozzle temperature in degrees Celsius before wiping. Default: `150`.
-- `variable_cooling_temp`: Temperature in degrees Celsius to cool a hotter nozzle to before homing after a wipe. Only applies when homing after the wipe and no print is active or paused; `0` disables cooling. Default: `150`.
-- `variable_safe_travel_z`: Height in mm before moving over the brush. Default: `30.0`. It must be within Z travel limits and at or above both wipe heights.
-- `variable_position_tolerance`: Allowed difference in mm between Klipper's reported position and the wipe start. Default: `0.5`. It cannot detect physical skipped steps or stalls.
-- `variable_approach_speed`: Speed when moving to the brush, in mm/min. Default: `15000`.
-- `variable_wipe_speed`: Wipe speed in mm/min. Default: `10000`.
-- `variable_start_pause_ms`: Pause at the brush before wiping, in ms. Default: `100`.
-- `variable_wipe_pause_ms`: Pause between wipe strokes, in ms. Default: `30`.
-- `variable_powerdown_after_wipe`: Set to `1` to turn off the nozzle heater after wiping when no print is active or paused. Default: `1`.
-- `variable_home_after_wipe`: Set to `1` to home after wiping when no print is active or paused. Default: `1`.
+| Variable | Default | Description |
+|---|---:|---|
+| `variable_brush_configured` | `0` | Set to `1` after checking the brush setup and travel path |
+| `variable_begin_x/y/z` | `-6.50`, `199.0`, `1.0` | Brush start position in mm |
+| `variable_end_x/y/z` | `-6.50`, `150`, `1.0` | Brush end position in mm |
+| `variable_passes` | `4` | Wipe passes; must be at least `1` |
+| `variable_wipe_pattern` | `straight` | `straight`, `zigzag`, or `random` |
+| `variable_brush_width` | `0.0` mm | Usable width; required for zigzag and random patterns |
+| `variable_zigzag_segments` | `8` | Zigzag segments, from `2` to `100` |
+| `variable_wipe_temp` | `180` °C | Heating target when the nozzle is below the minimum |
+| `variable_min_wipe_temp` | `150` °C | Minimum temperature before wiping |
+| `variable_cooling_temp` | `150` °C | Cooling target before homing; `0` disables cooling |
+| `variable_safe_travel_z` | `30.0` mm | Height for travel over the brush |
+| `variable_position_tolerance` | `0.5` mm | Allowed difference from the wipe start position |
+| `variable_approach_speed` | `15000` mm/min | Approach speed |
+| `variable_wipe_speed` | `10000` mm/min | Wipe speed |
+| `variable_start_pause_ms` | `100` ms | Pause at the brush before wiping |
+| `variable_wipe_pause_ms` | `30` ms | Pause between wipe strokes |
+| `variable_powerdown_after_wipe` | `1` | Turn off the nozzle heater after wiping |
+| `variable_home_after_wipe` | `1` | Re-home after wiping |
 
 ### Per-run parameters
 
 These can be supplied with `CLEAN_NOZZLE` without editing the module:
 
-- `LABEL=<string>`: Optional caller-provided context that extends the macro's `RESPOND` message. When supplied, the message becomes `CLEAN_NOZZLE: Wiping nozzle (<passes> passes) - <label>`.
-- `WIPE_TEMP=<int>`: Overrides `variable_wipe_temp` for this run and must be at least `variable_min_wipe_temp`. As with the variable, it only triggers heating when the nozzle is below the minimum; it does not force an already-warm nozzle to the override temperature.
-- `HOME_AFTER_WIPE=<0|1>`: Optional per-run override of `home_after_wipe`. Set to `0` when the caller will handle homing after another operation.
-- `POWERDOWN_AFTER_WIPE=<0|1>`: Optional per-run override of `powerdown_after_wipe`. Set to `0` when the caller needs to preserve the hotend target, including when no print is active.
+| Parameter | Type | Description |
+|---|---|---|
+| `LABEL` | String | Adds caller context to the wipe status message |
+| `WIPE_TEMP` | Integer | Per-run wipe temperature override; must meet `variable_min_wipe_temp` |
+| `HOME_AFTER_WIPE` | `0` or `1` | Per-run override for post-wipe homing |
+| `POWERDOWN_AFTER_WIPE` | `0` or `1` | Per-run override for post-wipe heater shutdown |
 
 ## Behavior Summary
 
@@ -124,7 +128,7 @@ With an additional label for startup or calibration context:
 CLEAN_NOZZLE LABEL="pre-calibration pass 1/2"
 ```
 
-With a one-off temperature override (e.g. run manually from Mainsail/Fluidd):
+With a one-off temperature override, for example from Mainsail or Fluidd:
 
 ```gcode
 CLEAN_NOZZLE WIPE_TEMP=200
