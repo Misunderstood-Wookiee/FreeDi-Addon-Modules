@@ -2,7 +2,7 @@
 
 Source file: `X-Series 3/clean_nozzle.cfg`
 
-Module version: `1.6.0`
+Module version: `1.6.1`
 
 Download: [clean_nozzle.cfg](../../../Modules/X-Series%203/clean_nozzle.cfg)
 
@@ -101,10 +101,10 @@ The begin/end XY coordinates define the centerline and the usable length of a re
 - **Zigzag:** travels from begin to end in the configured number of segments, alternating nearly to each side of the width, then retraces the path to begin.
 - **Random:** for each pass, travels to a randomly selected start point and then to a randomly selected end point inside the area. Either point can be on the begin or end centerline endpoint. After all passes it returns to begin.
 
-Zigzag and random require a positive width and distinct begin/end XY coordinates. Before any homing or movement, the macro validates the brush area's corners against the printer's XY limits and validates each generated point. After any homing and before the approach, it rejects shifted XYZ coordinates, such as shifts caused by `G92` or G-code offsets. Optional patterns are limited to 2,000 generated moves per invocation.
+Zigzag and random require a positive width and distinct begin/end XY coordinates. Before any homing or movement, the macro validates the brush area's corners against the printer's XY limits and validates each generated point. After any homing and before the approach, it rejects X/Y shifts and Z shifts over 0.05 mm, such as shifts caused by `G92` or G-code offsets. It also checks the shifted brush and travel heights against Z travel limits. Optional patterns are limited to 2,000 generated moves per invocation.
 
 > [!WARNING]
-> The width constrains the commanded **nozzle center**, not the physical nozzle, brush mount, or other hardware. Set the begin/end points and width to a smaller, usable area that includes adequate clearance for the nozzle footprint and mount. Travel-limit and reported-position checks cannot verify physical clearance or detect skipped steps. Check how bed mesh and other active motion transforms affect the actual wipe height.
+> The width constrains the commanded **nozzle center**, not the physical nozzle, brush mount, or other hardware. Set the begin/end points and width to a smaller, usable area that includes adequate clearance for the nozzle footprint and mount. A permitted Z shift changes the actual wipe height by up to 0.05 mm; verify the brush and approach are safe throughout that range. Travel-limit and reported-position checks cannot verify physical clearance or detect skipped steps. Check how bed mesh and other active motion transforms affect the actual wipe height.
 
 For example, after measuring the usable area, edit the variables in the module:
 

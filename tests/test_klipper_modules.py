@@ -547,6 +547,36 @@ class CleanNozzleTests(unittest.TestCase):
         output, _ = render(CLEAN, "CLEAN_NOZZLE", printer=clean_printer())
         self.assertNotIn("_CLEAN_NOZZLE_CHECK_FRAME", output)
 
+    def test_optional_patterns_allow_small_z_shifts_only_within_travel_limits(self):
+        for shift in (-0.05, -0.04, 0.04, 0.05):
+            with self.subTest(shift=shift):
+                printer = clean_printer()
+                printer["gcode_move"]["position"]["z"] = 64.08
+                printer["gcode_move"]["gcode_position"]["z"] = 64.08 - shift
+                render(CLEAN, "_CLEAN_NOZZLE_CHECK_FRAME", printer=printer)
+        for shift in (-0.0501, 0.0501):
+            with self.subTest(shift=shift):
+                printer = clean_printer()
+                printer["gcode_move"]["position"]["z"] = shift
+                with self.assertRaisesRegex(ValueError, "positions are shifted"):
+                    render(CLEAN, "_CLEAN_NOZZLE_CHECK_FRAME", printer=printer)
+        for axis in ("x", "y"):
+            with self.subTest(axis=axis):
+                printer = clean_printer()
+                printer["gcode_move"]["position"][axis] = 0.04
+                with self.assertRaisesRegex(ValueError, "positions are shifted"):
+                    render(CLEAN, "_CLEAN_NOZZLE_CHECK_FRAME", printer=printer)
+        for settings, shift in (
+            ({"begin_z": 0}, -0.04),
+            ({"end_z": 0}, -0.04),
+            ({"safe_travel_z": 250}, 0.04),
+        ):
+            with self.subTest(settings=settings, shift=shift):
+                printer = clean_printer(**settings)
+                printer["gcode_move"]["position"]["z"] = shift
+                with self.assertRaisesRegex(ValueError, "outside the printer's travel limits"):
+                    render(CLEAN, "_CLEAN_NOZZLE_CHECK_FRAME", printer=printer)
+
     def test_active_print_skips_powerdown_and_homing(self):
         for state in ("printing", "paused"):
             with self.subTest(state=state):
