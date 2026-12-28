@@ -29,11 +29,11 @@ Klipper must be able to find each module through the configuration include path.
 | 5 | Add the macro to slicer start G-code only after manual verification |
 
 ```mermaid
-flowchart LR
-    A[Install module includes] --> B[Review setup and safety]
-    B --> C[Test from console]
-    C --> D[Verify output and motion]
-    D --> E[Add to PRINT_START]
+flowchart TD
+    A["Install includes"] --> B["Review safety"]
+    B --> C["Test from console"]
+    C --> D["Verify output and motion"]
+    D --> E["Add to PRINT_START"]
 ```
 
 ## Slicer Integration Notes

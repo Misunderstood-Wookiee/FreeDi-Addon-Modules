@@ -42,19 +42,19 @@ Selects a pressure advance value using slicer input, material defaults, nozzle s
 
 ```mermaid
 flowchart TD
-    A[Normalize MATERIAL] --> B[Resolve material default]
-    B --> C[Apply nozzle scaling]
-    C --> D{FORCE_PA=True?}
-    D -->|Yes| E[Use material default]
-    D -->|No| F{Slicer pressure advance valid?}
-    F -->|Yes| G[Use slicer value]
-    F -->|No| E
-    E --> H[Resolve smooth time]
-    G --> H
-    H --> I[SET_PRESSURE_ADVANCE]
+    A["Normalize MATERIAL"] --> B["Resolve material default"]
+    B --> C["Scale default by nozzle"]
+    C --> D["Select pressure advance source"]
+    D --> E["Resolve smooth time"]
+    E --> F["SET_PRESSURE_ADVANCE"]
 ```
 
-Pressure advance is valid when it is greater than `0.005` and no greater than `0.5`. A valid slicer value greater than `0.25` is accepted with a warning. Invalid values fall back to the material default with nozzle scaling.
+The source selection is:
+
+- `FORCE_PA=True`: use the nozzle-scaled material default.
+- Otherwise, use a slicer value greater than `0.005` and no greater than `0.5`.
+- If no slicer value is supplied, use the nozzle-scaled material default.
+- If a supplied slicer value is invalid, warn and use the nozzle-scaled material default. Valid values above `0.25` are accepted with a warning.
 
 The `M117` display uses compact source tags: `S` for slicer, `M` for material default, and `F` for PA fallback, with spaces after the `PA:` and `ST:` labels. An additional `!` after the PA tag indicates `FORCE_PA=True`. A clamped slicer smooth time retains the `S` tag; full details remain in the console.
 
