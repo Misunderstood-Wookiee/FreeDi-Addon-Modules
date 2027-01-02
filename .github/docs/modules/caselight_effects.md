@@ -1,119 +1,108 @@
 # Caselight Effects
 
-Source files:
+## Table of Contents
 
-- `caselight_effects/caselight_effects_core_module.cfg`
-- `caselight_effects/caselight_effects_sequences_module.cfg`
-
-Download:
-
-- [caselight_effects_core_module.cfg](../../../modules/caselight_effects/caselight_effects_core_module.cfg)
-- [caselight_effects_sequences_module.cfg](../../../modules/caselight_effects/caselight_effects_sequences_module.cfg)
-
-Both modules are version `1.1`.
-
-## Quick Navigation
-
-- [Dependency Order](#dependency-order)
-- [Core Effect Macros](#core-effect-macros)
-- [Predefined Sequence Macros](#predefined-sequence-macros)
-- [Quick Usage Examples](#quick-usage-examples)
-- [RESPOND Message Convention](#respond-message-convention)
-- [Building Custom Sequences](#building-custom-sequences)
+- [Workflow](#workflow)
+- [Core Effects](#core-effects)
+- [Sequences](#sequences)
+- [Custom Sequence](#custom-sequence)
 - [Notes](#notes)
 
-## Dependency Order
+<details open>
+<summary><strong>Module details</strong></summary>
 
-The sequences module depends on the core module. Both use a configured output pin named `caselight`; sequence messages also require `RESPOND` support.
+| | |
+|---|---|
+| Macros | Core effects + predefined sequences |
+| Version | `1.1` |
+| Sources | [`core module`](../../../modules/caselight_effects/caselight_effects_core_module.cfg)<br>[`sequence module`](../../../modules/caselight_effects/caselight_effects_sequences_module.cfg) |
+| Output | `caselight` output pin |
 
-Load order requirement:
+</details>
+
+> [!WARNING]
+> `EMERGENCY_STOP_LIGHTS` is only a lighting sequence. It does not stop the printer.
+
+## Workflow
 
 ```mermaid
 flowchart LR
     A[Printer config] --> B[Core module]
-    B --> C[Sequences module]
-    C --> D[Sequence macros]
+    B --> C[Sequence module]
+    C --> D[Effect/sequence]
+    D --> E[SET_PIN]
 ```
 
-## Core Effect Macros
+Load the core module before the sequence module.
 
-These are reusable building blocks that can be called directly or chained together in custom sequences.
+## Core Effects
 
-| Macro | Parameters | Defaults |
-|---|---|---|
-| `HEARTBEAT_CASELIGHT` | `BEATS=<count>` | `BEATS=5` |
-| `FADE_CASELIGHT` | `PULSES=<count>` | `PULSES=2` |
-| `WAVE_CASELIGHT` | `PULSES=<count>` | `PULSES=3` |
-| `WAVE_SMOOTH_CASELIGHT` | `PULSES=<count>` | `PULSES=3` |
-| `PULSE_CASELIGHT` | `PULSES=<count> DURATION=<ms>` | `PULSES=3 DURATION=1000` |
+| Macro | Parameter | Default |
+|---|---|---:|
+| `HEARTBEAT_CASELIGHT` | `BEATS` | `5` |
+| `FADE_CASELIGHT` | `PULSES` | `2` |
+| `WAVE_CASELIGHT` | `PULSES` | `3` |
+| `WAVE_SMOOTH_CASELIGHT` | `PULSES` | `3` |
+| `PULSE_CASELIGHT` | `PULSES DURATION` | `3` / `1000` ms |
 
-The pulse cycle includes additional hold periods.
+```gcode
+HEARTBEAT_CASELIGHT BEATS=3
+FADE_CASELIGHT PULSES=1
+WAVE_SMOOTH_CASELIGHT PULSES=5
+PULSE_CASELIGHT PULSES=5 DURATION=1500
+```
 
-## Predefined Sequence Macros
+## Sequences
 
-| Sequence | Typical use |
+| Sequence | Use |
 |---|---|
 | `PRINT_START_LIGHTS` | Printer start |
-| `PRINT_DONE_CELEBRATION` | Successful print completion |
-| `ERROR_ALERT` | Error notification |
-| `NOTIFICATION_SUBTLE` | Low-intensity notification |
-| `ATTENTION_NEEDED` | Request operator attention |
-| `AMBIENT_CALM` | Calm ambient effect |
-| `EMERGENCY_STOP_LIGHTS` | Emergency-style lighting indication |
-| `PREHEAT_DONE` | Preheat completion |
+| `PRINT_DONE_CELEBRATION` | Successful print |
+| `ERROR_ALERT` | Error |
+| `NOTIFICATION_SUBTLE` | Soft notice |
+| `ATTENTION_NEEDED` | Request attention |
+| `AMBIENT_CALM` | Calm lighting |
+| `EMERGENCY_STOP_LIGHTS` | Visual emergency-style alert |
+| `PREHEAT_DONE` | Preheat complete |
 | `AMBIENT_LONG` | Extended ambient effect |
-| `STARTUP_LIGHTS` | Controller startup |
-| `WIND_DOWN_LIGHTS` | End-of-session effect |
-
-> [!WARNING]
-> `EMERGENCY_STOP_LIGHTS` is a lighting sequence, not an emergency stop. Do not rely on it to stop the printer or to run after an emergency shutdown.
-
-## Quick Usage Examples
+| `STARTUP_LIGHTS` | Controller start |
+| `WIND_DOWN_LIGHTS` | Session end |
 
 ```gcode
 PRINT_START_LIGHTS
 ERROR_ALERT
-AMBIENT_LONG
+WIND_DOWN_LIGHTS
 ```
 
-## RESPOND Message Convention
-
-For custom sequences, the module suggests this message pattern:
-
-- Start: `<Sequence Name>! Lighting Sequence...`
-- Progress: `<Sequence Name>! Lighting Sequence... <Status>`
-- End: `<Sequence Name>! Lighting Sequence... Done`
-
-Example:
+## Custom Sequence
 
 ```gcode
-RESPOND TYPE=echo MSG="Print Complete! Lighting Sequence..."
-RESPOND TYPE=echo MSG="Print Complete! Lighting Sequence... Done"
-```
-
-Built-in sequence messages vary and do not all use this pattern.
-
-## Building Custom Sequences
-
-Use core effects to build your own high-level macro:
-
-```gcode
-[gcode_macro MY_CUSTOM_LIGHT_SEQUENCE]
+[gcode_macro MY_LIGHT_SEQUENCE]
 description: Custom lighting sequence
 gcode:
-  RESPOND TYPE=echo MSG="My Custom Light Sequence! Lighting Sequence..."
+  RESPOND TYPE=echo MSG="My Light Sequence! Lighting..."
   HEARTBEAT_CASELIGHT BEATS=2
   G4 P300
   WAVE_SMOOTH_CASELIGHT PULSES=3
-  G4 P300
-  PULSE_CASELIGHT PULSES=2 DURATION=1200
   SET_PIN PIN=caselight VALUE=1
-  RESPOND TYPE=echo MSG="My Custom Light Sequence! Lighting Sequence... Done"
+  RESPOND TYPE=echo MSG="My Light Sequence! Done"
 ```
+
+<details>
+<summary><strong>Response convention</strong></summary>
+
+Use a short start message, optional progress messages, and a final `Done` message:
+
+```gcode
+RESPOND TYPE=echo MSG="Print Complete! Lighting..."
+RESPOND TYPE=echo MSG="Print Complete! Done"
+```
+
+</details>
 
 ## Notes
 
-- Effects and sequences are blocking: their delays can pause a print if called during it.
-- Keep pulse counts conservative.
-- End custom sequences with a known brightness state.
-- End custom sequences with a final `Done` RESPOND message when possible.
+- Effects block while delays run.
+- Start with low pulse counts.
+- End custom sequences at a known brightness.
+- Keep chains short if a sequence exceeds 30 seconds.

@@ -13,9 +13,9 @@ Reusable Klipper add-on modules for FreeDi-based printer configurations.
 | Module | Compatibility |
 |---|---|
 | Caselight Effects | Requires FreeDi Firmware and the FreeDi base machine configuration |
-| Dynamic Pressure Advance | Designed for FreeDi; may work with standard Klipper or Kalico |
-| Adaptive Line Purge | Designed for FreeDi; may work with standard Klipper or Kalico |
-| Bed Soak | Designed for FreeDi; may work with standard Klipper or Kalico |
+| Dynamic Pressure Advance | Designed for FreeDi; will work with standard Klipper or Kalico |
+| Adaptive Line Purge | Designed for FreeDi; will work with standard Klipper or Kalico |
+| Bed Soak | Designed for FreeDi; will work with standard Klipper or Kalico |
 | Clean Nozzle | Designed for general Klipper; also suitable for supported X-Series printers |
 
 For non-FreeDi systems, validate every module before using it for a production print.

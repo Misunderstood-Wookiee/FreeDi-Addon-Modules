@@ -1,68 +1,126 @@
 # Adaptive Line Purge
 
-Source file: `adaptive_line_purge/adaptive_line_purge.module.cfg`
+## Table of Contents
 
-Module version: `1.4.1`
-
-Download: [adaptive_line_purge.module.cfg](../../../modules/adaptive_line_purge/adaptive_line_purge.module.cfg)
-
-## Quick Navigation
-
-- [Macro](#macro)
-- [Purpose](#purpose)
-- [Parameters](#parameters)
-- [Behavior Summary](#behavior-summary)
-- [Typical Usage](#typical-usage)
+- [Workflow](#workflow)
+- [Quick Start](#quick-start)
+- [Configuration](#configuration)
+- [Example `PRINT_START`](#example-print_start)
+- [Troubleshooting](#troubleshooting)
 - [Notes](#notes)
 
-## Macro
+<details open>
+<summary><strong>Module details</strong></summary>
 
-- `LINE_PURGE`
+| | |
+|---|---|
+| Macro | `LINE_PURGE` |
+| Version | `1.4.1` |
+| Source | [`adaptive_line_purge.module.cfg`](../../../modules/adaptive_line_purge/adaptive_line_purge.module.cfg) |
 
-## Purpose
+</details>
 
-Places a straight or zigzag purge line near the print area using `exclude_object` polygons when available. It saves and restores G-code settings, not the previous toolhead position.
+> [!NOTE]
+> Places a purge line near the print area. It is safest when the slicer sends `exclude_object` data.
 
 > [!WARNING]
-> Home the printer and heat the nozzle before running this macro. Check the purge path, height, and travel clearance for your printer. The macro uses configured XY travel limits, which may not match the physical bed and do not guarantee clearance from the print or other obstacles.
+> Home and heat the nozzle first. Verify the path, height, and clearance. Configured travel limits do not prove a physical path is clear.
 
-## Parameters
+## Workflow
 
-Edit these `variable_*` entries in the module; they are not per-run `LINE_PURGE` parameters.
+```mermaid
+flowchart TD
+    A[Get printer limits] --> B{Max cross-section >= 5?}
+    B -->|No| C[Skip purge]
+    B -->|Yes| D{Object polygons found?}
+    D -->|Yes| E[Place near print]
+    D -->|No| F[Use fallback position]
+    E --> G[Choose clear direction]
+    F --> G
+    G --> H{Line fits?}
+    H -->|No| C
+    H -->|Yes| I[Retract]
+    I --> J[Purge]
+    J --> K[Retract and move away]
+```
 
-| Variable | Default | Description |
-|---|---:|---|
-| `variable_purge_height` | `0.8` mm | Purge height |
-| `variable_tip_distance` | `-4.0` mm | Filament tip move before purging |
-| `variable_purge_margin` | `15` mm | Margin from the print area used for placement |
-| `variable_purge_amount` | `50` mm | Requested purge length and nominal filament amount |
-| `variable_flow_rate` | `15` mm³/s | Requested flow used to calculate move speed |
-| `variable_purge_pattern` | `straight` | Purge style: `straight` or `zigzag` |
-| `variable_purge_wave_amplitude` | `0.6` mm | Maximum sideways zigzag offset |
-| `variable_purge_wave_spacing` | `1.0` mm | Distance between zigzag points |
-| `variable_fallback_retract_dist` | `-1` | Manual retract when firmware retraction is unavailable |
-| `variable_verbose_enable` | `0` | Set to `1` to emit extra status messages |
+## Quick Start
 
-Example presets:
-- Visible zigzag: `variable_purge_wave_amplitude: 3.0` and `variable_purge_wave_spacing: 1.0`
-- Prusa Core One style: `variable_purge_wave_amplitude: 0.6` and `variable_purge_wave_spacing: 0.5`
-
-## Behavior Summary
-
-1. Uses `exclude_object` polygons when available; otherwise places the line near the coordinate origin, subject to XY travel limits.
-2. Chooses a direction and limits XY purge, zigzag, and string-breaking positions to configured travel bounds.
-3. Skips with a message if the calculated line has no length or `max_extrude_cross_section` is below `5`.
-4. Uses firmware retraction (`G10`) if configured; otherwise uses a manual retract. The macro saves and restores G-code state around the purge.
-
-## Typical Usage
+1. Enable `exclude_object` in the slicer.
+2. Set the purge variables below.
+3. Home and heat the nozzle.
+4. Run `LINE_PURGE`.
 
 ```gcode
 LINE_PURGE
 ```
 
+## Configuration
+
+Edit `variable_*` values in the module. These are not per-run parameters.
+
+| Setting | Default | Use |
+|---|---:|---|
+| `purge_height` | `0.8` mm | Nozzle height |
+| `tip_distance` | `-4.0` mm | Tip move before purge |
+| `purge_margin` | `15` mm | Gap from print area |
+| `purge_amount` | `50` mm | Purge length |
+| `flow_rate` | `15` mm³/s | Purge flow |
+| `purge_pattern` | `straight` | `straight` or `zigzag` |
+| `purge_wave_amplitude` | `0.6` mm | Zigzag offset |
+| `purge_wave_spacing` | `1.0` mm | Zigzag spacing |
+| `fallback_retract_dist` | `-1` | `-1` scales to nozzle; or set fixed mm |
+| `verbose_enable` | `0` | Extra messages |
+
+<details>
+<summary><strong>Zigzag presets</strong></summary>
+
+| Style | Amplitude | Spacing |
+|---|---:|---:|
+| Visible | `3.0` mm | `1.0` mm |
+| Core One | `0.6` mm | `0.5` mm |
+
+</details>
+
+## Example `PRINT_START`
+
+Place this in your slicer start call after setting `MATERIAL`, `BED_TEMP`, and `EXTRUDER_TEMP`.
+
+```gcode
+PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[first_layer_temperature]
+```
+
+Example Klipper macro:
+
+```gcode
+[gcode_macro PRINT_START]
+gcode:
+    {% set bed = params.BED_TEMP|default(60)|float %}
+    {% set extruder = params.EXTRUDER_TEMP|default(200)|float %}
+
+    G28
+    M140 S{bed}
+    M190 S{bed}
+    M104 S{extruder}
+    M109 S{extruder}
+    LINE_PURGE
+```
+
+> [!TIP]
+> Use `EXCLUDE_OBJECT_DEFINE` or your slicer’s exclude-object output before the purge, if supported. Add the purge after nozzle heating and before the first print line.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Purge skipped | Extruder cross-section is below `5` |
+| Line has no room | Increase usable bed area or reduce `purge_amount`/margin |
+| Line hits print | Increase `purge_margin` |
+| Line is too thin | Increase `purge_amount` or `flow_rate` |
+| Nozzle hits bed | Increase `purge_height` |
+
 ## Notes
 
-- Best results require slicer output with `exclude_object` data enabled.
-- If no objects are present, check the fallback location before use; it may be on the print area.
-- Set `variable_purge_pattern: "zigzag"` for a wave-like path.
-- This macro is blocking while purge moves and extrusion are running.
+- The macro blocks while moving and extruding.
+- It saves/restores G-code state, not a previous toolhead position.
+- Firmware retraction uses `G10`; otherwise it uses manual retraction.

@@ -17,11 +17,7 @@ FreeDi-Addon-Modules contains reusable Klipper configuration modules for FreeDi-
 | Stack | Guidance |
 |---|---|
 | FreeDi | Provides the required context for Caselight Effects |
-| Standard Klipper or Kalico | Dynamic Pressure Advance, Adaptive Line Purge, Clean Nozzle, and Bed Soak may work, but behavior must be validated |
+| Standard Klipper or Kalico | Dynamic Pressure Advance, Adaptive Line Purge, Clean Nozzle, and Bed Soak will work, but behavior must be validated |
 
 > [!WARNING]
 > Caselight Effects requires FreeDi Firmware and FreeDi base machine configuration files. For any non-FreeDi system, validate module behavior before production use.
-
-## Documentation Maintenance
-
-This documentation set is maintained alongside module updates.

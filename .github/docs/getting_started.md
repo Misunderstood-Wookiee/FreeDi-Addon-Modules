@@ -1,5 +1,7 @@
 # Getting Started
 
+Install one module at a time. Test it from the console before adding it to startup.
+
 ## Prerequisites
 
 | Requirement | Applies to |
@@ -82,6 +84,34 @@ This example keeps the force flags separate:
 - Omitting `SMOOTH_TIME` allows Dynamic Pressure Advance to use its material default.
 
 If your printer config already sets the bed target before `BED_SOAK`, you may omit `BED_TEMP` from the `BED_SOAK` call and rely on `printer.heater_bed.target` as the module fallback.
+
+## Example with Line Purge
+
+This start macro heats the nozzle, starts the extruder, and runs `LINE_PURGE` after homing.
+Enable `exclude_object` in the slicer for better purge placement.
+
+```gcode
+[gcode_macro PRINT_START]
+gcode:
+    {% set bed = params.BED_TEMP|default(60)|float %}
+    {% set extruder = params.EXTRUDER_TEMP|default(200)|float %}
+
+    G28
+    M140 S{bed}
+    M190 S{bed}
+    M104 S{extruder}
+    M109 S{extruder}
+    LINE_PURGE
+```
+
+For a full startup:
+
+```gcode
+PRINT_START BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[first_layer_temperature] MATERIAL=[filament_type]
+```
+
+> [!WARNING]
+> Verify purge height and clearance before first use. The macro skips if `max_extrude_cross_section` is below `5`.
 
 ## Slicer to PRINT_START Examples
 

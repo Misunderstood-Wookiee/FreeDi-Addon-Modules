@@ -1,224 +1,159 @@
 # Dynamic Pressure Advance
 
-Source file: `dynamic_pressure_advance/dynamic_pressure_advance_module.cfg`
+## Table of Contents
 
-Module version: `1.7.3`
+- [Workflow](#workflow)
+- [Quick Start](#quick-start)
+- [Selection Rules](#selection-rules)
+- [Material Defaults](#material-defaults)
+- [Slicer Start Example](#slicer-start-example)
+- [Test Before Printing](#test-before-printing)
+- [Display Codes](#display-codes)
 
-Download: [dynamic_pressure_advance_module.cfg](../../../modules/dynamic_pressure_advance/dynamic_pressure_advance_module.cfg)
+<details open>
+<summary><strong>Module details</strong></summary>
 
-## Quick Navigation
+| | |
+|---|---|
+| Macros | `DYNAMIC_PRESSURE_ADVANCE`, `ADAPTIVE_PRESSURE_ADVANCE` |
+| Version | `1.7.3` |
+| Source | [`dynamic_pressure_advance_module.cfg`](../../../modules/dynamic_pressure_advance/dynamic_pressure_advance_module.cfg) |
 
-- [Macro](#macro)
-- [Purpose](#purpose)
-- [Parameters](#parameters)
-- [Behavior Summary](#behavior-summary)
-- [Material Default Buckets](#material-default-buckets)
-- [Start G-code Example](#start-g-code-example)
-- [Recommended PRINT_START Parameters](#recommended-print_start-parameters)
-- [Slicer Examples](#slicer-examples)
-- [Debug and Testing (Before Printing)](#debug-and-testing-before-printing)
-- [Notes](#notes)
+</details>
 
-## Macro
+> [!NOTE]
+> Chooses pressure advance from slicer input, nozzle size, and material defaults.
 
-- `DYNAMIC_PRESSURE_ADVANCE`
-- `ADAPTIVE_PRESSURE_ADVANCE` compatibility wrapper
-
-## Purpose
-
-Selects a pressure advance value using slicer input, material defaults, nozzle scaling, and a force override.
-
-## Parameters
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `PRESSURE_ADVANCE` | Float | None | Optional slicer-provided pressure advance |
-| `MATERIAL` | String | `GENERIC` | Material profile name, such as `PLA`, `PETG-CF`, or `TPU-Aero` |
-| `NOZZLE` | Float | `0.4` | Nozzle diameter in mm; not read from printer configuration |
-| `FORCE_PA` | Boolean string | `False` | When `True`, ignore slicer pressure advance and use module defaults |
-| `SMOOTH_TIME` | Float | Material default | Optional pressure-advance smooth time |
-
-## Behavior Summary
+## Workflow
 
 ```mermaid
 flowchart TD
-    A[Normalize material] --> B[Get material default]
+    A[Get material] --> B[Find PA default]
     B --> C[Scale for nozzle]
     C --> D{Force default?}
-    D -->|Yes| E[Use scaled default]
+    D -->|Yes| E[Use default]
     D -->|No| F{Slicer PA valid?}
     F -->|Yes| G[Use slicer PA]
     F -->|No| E
     E --> H[Resolve smooth time]
     G --> H
-    H --> I[Set pressure advance]
+    H --> I[Set Klipper PA]
 ```
 
-The source selection is:
-
-- `FORCE_PA=True`: use the nozzle-scaled material default.
-- Otherwise, use a slicer value greater than `0.005` and no greater than `0.5`.
-- If no slicer value is supplied, use the nozzle-scaled material default.
-- If a supplied slicer value is invalid, warn and use the nozzle-scaled material default. Valid values above `0.25` are accepted with a warning.
-
-The `M117` display uses compact source tags: `S` for slicer, `M` for material default, and `F` for PA fallback, with spaces after the `PA:` and `ST:` labels. An additional `!` after the PA tag indicates `FORCE_PA=True`. A clamped slicer smooth time retains the `S` tag; full details remain in the console.
-
-For smooth time, the `slicer` source and `S` tag mean that a valid `SMOOTH_TIME` parameter reached this macro. They do not distinguish a slicer value from one added by `PRINT_START`. `FORCE_PA` does not override smooth time.
-
-## Material Default Buckets
-
-The pressure advance and smooth time maps are near the top of the macro, above the "DO NOT EDIT" warning. Edit them to match your printer. Slicer values still take precedence as described above.
-
-Current default pressure advance map (before nozzle scaling):
-
-| Material family | Pressure advance |
-|---|---:|
-| `PLA` | `0.020` |
-| `PETG`, `PCTG` | `0.095` |
-| `PET`, `PC/POLYCARBONATE` | `0.090` |
-| `ABS`, `ASA`, `PVA`, `HIPS` | `0.040` |
-| `TPU`, `TPU_AIR` | `0.160` |
-| `PEBA` | `0.140` |
-| `NYLON`, `PA6`, `PA11`, `PA12`, `PAHT`, `PPA` | `0.110` |
-| `PPS` | `0.100` |
-| `PP` | `0.070` |
-| `GENERIC` | `0.040` |
-
-Nozzle scaling factors (diameters in mm):
-
-| Diameter | Factor |
-|---|---:|
-| >= `0.8` | `0.75` |
-| >= `0.6` and < `0.8` | `0.85` |
-| >= `0.5` and < `0.6` | `0.92` |
-| > `0.3` and < `0.5` | `1.00` |
-| > `0.25` and <= `0.3` | `1.20` |
-| > `0.2` and <= `0.25` | `1.35` |
-| <= `0.2` | `1.50` |
-
-Material smooth-time defaults:
-
-| Material family | Smooth time |
-|---|---:|
-| `ABS`, `ASA`, `HIPS` | `0.030` |
-| `PLA`, `PVA`, `GENERIC` | `0.040` |
-| `PETG`, `PCTG`, `PET`, `NYLON`, `PA6`, `PA11`, `PA12`, `PAHT`, `PPA`, `PPS`, `PC/POLYCARBONATE`, `PP` | `0.045` |
-| `PEBA` | `0.050` |
-| `TPU`, `TPU_AIR` | `0.055` |
-
-These are starting values, not verified settings for every machine. Tune them for your printer and filament.
-
-## Start G-code Example
+## Quick Start
 
 ```gcode
-DYNAMIC_PRESSURE_ADVANCE MATERIAL=[filament_type] PRESSURE_ADVANCE=[pressure_advance] NOZZLE=[nozzle_diameter] FORCE_PA=[force_pa] SMOOTH_TIME=[smooth_time]
+DYNAMIC_PRESSURE_ADVANCE MATERIAL=ASA NOZZLE=0.6
 ```
 
-If your slicer does not expose a smooth time variable:
+<details>
+<summary><strong>Parameters</strong></summary>
+
+| Parameter | Default | Use |
+|---|---|---|
+| `MATERIAL` | `GENERIC` | Filament family |
+| `NOZZLE` | `0.4` | Nozzle diameter in mm |
+| `PRESSURE_ADVANCE` | None | Optional slicer value |
+| `FORCE_PA` | `False` | Ignore slicer PA |
+| `SMOOTH_TIME` | Material default | Optional smooth time |
+
+</details>
+
+## Selection Rules
+
+| Rule | Result |
+|---|---|
+| `FORCE_PA=True` | Uses material default |
+| Valid slicer PA | Uses slicer value |
+| Invalid/low slicer PA | Uses material default |
+| Smooth time | Uses valid slicer value; otherwise material default |
+
+Valid PA range: `>0.005` to `<=0.5`.
+
+> [!TIP]
+> The compatibility macro `ADAPTIVE_PRESSURE_ADVANCE` forwards to `DYNAMIC_PRESSURE_ADVANCE`.
+
+## Material Defaults
+
+<details open>
+<summary><strong>Pressure advance and smooth time</strong></summary>
+
+| Material | PA | Smooth |
+|---|---:|---:|
+| PLA / PVA | `0.020` / `0.040` | `0.040` |
+| PETG / PCTG | `0.095` | `0.045` |
+| PET / PC | `0.090` | `0.045` |
+| ABS / ASA / HIPS | `0.040` | `0.030` |
+| TPU / TPU-AIR | `0.160` | `0.055` |
+| PEBA | `0.140` | `0.050` |
+| Nylon / PA | `0.110` | `0.045` |
+| PPS / PP | `0.100` / `0.070` | `0.045` |
+| Generic | `0.040` | `0.040` |
+
+</details>
+
+<details>
+<summary><strong>Nozzle scaling</strong></summary>
+
+| Nozzle | Factor |
+|---|---:|
+| >= `0.8` mm | `0.75` |
+| >= `0.6` mm | `0.85` |
+| >= `0.5` mm | `0.92` |
+| > `0.3` mm | `1.00` |
+| > `0.25` mm | `1.20` |
+| > `0.2` mm | `1.35` |
+| <= `0.2` mm | `1.50` |
+
+</details>
+
+These are starting values. Tune them for the printer and filament.
+
+## Slicer Start Example
 
 ```gcode
-DYNAMIC_PRESSURE_ADVANCE MATERIAL=[filament_type] PRESSURE_ADVANCE=[pressure_advance] NOZZLE=[nozzle_diameter] FORCE_PA=[force_pa]
+PRINT_START MATERIAL=[filament_type] NOZZLE=[nozzle_diameter] FORCE_PA=False
 ```
 
-## Recommended PRINT_START Parameters
+With optional slicer PA:
 
-Add these parameters to your `PRINT_START` macro if you want to drive this module from slicer start G-code:
+```gcode
+PRINT_START MATERIAL=[filament_type] NOZZLE=[nozzle_diameter] PRESSURE_ADVANCE=[pressure_advance] FORCE_PA=False
+```
 
-- `MATERIAL`: Filament/material name from the slicer.
-- `NOZZLE`: Nozzle diameter passed through from the slicer.
-- `FORCE_PA`: Manual override flag, usually `False`.
-- `SMOOTH_TIME`: Optional smoothing override. Omit it to use the material default; ensure `PRINT_START` also omits it when unset.
-- `PRESSURE_ADVANCE`: Optional. Pass this only if your slicer/profile already exposes a pressure advance variable. Otherwise omit it and let the module use its material-aware default.
-
-This module only uses `FORCE_PA`. It does not read `FORCE_SOAK`.
-
-For a full `PRINT_START` example showing parameter definitions for both modules together, see [Getting Started](../getting_started.md).
-
-Inside `PRINT_START`, pass optional parameters only when they were supplied.
-For example, after defining `material`, `nozzle`, and `force_pa`:
+<details>
+<summary><strong>Inside <code>PRINT_START</code></strong></summary>
 
 ```gcode
 {% set pa = params.PRESSURE_ADVANCE|default(None) %}
-{% set smooth_time = params.SMOOTH_TIME|default("")|string|trim %}
+{% set smooth = params.SMOOTH_TIME|default("")|string|trim %}
 
 {% if pa is not none %}
-    DYNAMIC_PRESSURE_ADVANCE MATERIAL={material} PRESSURE_ADVANCE={pa} NOZZLE={nozzle} FORCE_PA={force_pa}{% if smooth_time != "" %} SMOOTH_TIME={smooth_time}{% endif %}
+    DYNAMIC_PRESSURE_ADVANCE MATERIAL={material} PRESSURE_ADVANCE={pa} NOZZLE={nozzle} FORCE_PA={force_pa}{% if smooth != "" %} SMOOTH_TIME={smooth}{% endif %}
 {% else %}
-    DYNAMIC_PRESSURE_ADVANCE MATERIAL={material} NOZZLE={nozzle} FORCE_PA={force_pa}{% if smooth_time != "" %} SMOOTH_TIME={smooth_time}{% endif %}
+    DYNAMIC_PRESSURE_ADVANCE MATERIAL={material} NOZZLE={nozzle} FORCE_PA={force_pa}{% if smooth != "" %} SMOOTH_TIME={smooth}{% endif %}
 {% endif %}
 ```
 
-Do not default `smooth_time` to a number such as `0.04` in `PRINT_START`: passing that value overrides the material default even when the slicer omitted it. If you also use Bed Soak, keep `FORCE_PA` and `FORCE_SOAK` separate as shown in the combined example.
+</details>
 
-## Slicer Examples
+> [!IMPORTANT]
+> Do not default `SMOOTH_TIME` to `0.04` in `PRINT_START`; that overrides the material default.
 
-These examples show what to add in slicer start G-code so the values are available to your Klipper `PRINT_START` macro.
-
-Of the force flags, only `FORCE_PA` applies to this module. Verify slicer placeholders for your version and ensure your `PRINT_START` accepts the parameters shown.
-
-### PrusaSlicer
-
-Recommended slicer start G-code call:
-
-```gcode
-PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[first_layer_temperature] NOZZLE=[nozzle_diameter] FORCE_PA=False
-```
-
-If you maintain a slicer-side pressure advance variable in your profile, add it explicitly:
-
-```gcode
-PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[first_layer_temperature] NOZZLE=[nozzle_diameter] PRESSURE_ADVANCE=[pressure_advance] FORCE_PA=False
-```
-
-### OrcaSlicer
-
-Recommended slicer start G-code call:
-
-```gcode
-PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[nozzle_temperature_initial_layer] NOZZLE=[nozzle_diameter] FORCE_PA=False
-```
-
-If you have a profile variable for pressure advance, pass it through explicitly:
-
-```gcode
-PRINT_START MATERIAL=[filament_type] BED_TEMP=[first_layer_bed_temperature] EXTRUDER_TEMP=[nozzle_temperature_initial_layer] NOZZLE=[nozzle_diameter] PRESSURE_ADVANCE=[pressure_advance] FORCE_PA=False
-```
-
-### Cura
-
-Recommended slicer start G-code call:
-
-```gcode
-PRINT_START MATERIAL={material_type} BED_TEMP={material_bed_temperature_layer_0} EXTRUDER_TEMP={material_print_temperature_layer_0} NOZZLE={machine_nozzle_size} FORCE_PA=False
-```
-
-In Cura, pressure advance is usually better left to the Klipper module unless you already maintain a custom slicer variable for it.
-
-## Debug and Testing (Before Printing)
-
-Run these from the Klipper console before printing. Expected numeric results assume the supplied material maps have not been edited. Each command changes the printer's active pressure advance and smooth time.
-
-### Compatibility Test Matrix
-
-Use these examples to check selection, fallback, and the compatibility wrapper:
+## Test Before Printing
 
 | Goal | Command | Expected |
 |---|---|---|
-| Material defaults and nozzle scaling | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ASA NOZZLE=0.6` | PA `0.034`, smooth time `0.030` |
-| Slicer passthrough in range | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PETG PRESSURE_ADVANCE=0.05 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | Uses slicer value |
-| Invalid low slicer PA fallback | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PETG PRESSURE_ADVANCE=-1 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | Warns and falls back to material default |
-| Smooth-time upper clamp | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ABS PRESSURE_ADVANCE=0.06 SMOOTH_TIME=1.0` | Clamps smooth time to `0.2` |
-| Material alias | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=TPU-Aero NOZZLE=0.4 FORCE_PA=True` | Uses the `TPU_AIR` defaults |
-| Compatibility wrapper pass-through | `ADAPTIVE_PRESSURE_ADVANCE MATERIAL=PETG PRESSURE_ADVANCE=0.05 NOZZLE=0.4 FORCE_PA=False SMOOTH_TIME=0.04` | Produces same result as direct macro call |
+| ASA, 0.6 mm | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=ASA NOZZLE=0.6` | PA `0.034`; smooth `0.030` |
+| Slicer PA | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PETG PRESSURE_ADVANCE=0.05 NOZZLE=0.4` | PA `0.050` |
+| Invalid PA | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=PETG PRESSURE_ADVANCE=-1 NOZZLE=0.4` | Warn; use default |
+| Force default | `DYNAMIC_PRESSURE_ADVANCE MATERIAL=TPU-Aero FORCE_PA=True` | TPU-AIR default |
 
-Tip: Use `FORCE_PA=True` while validating material bucket mapping so slicer values do not mask classification behavior.
+## Display Codes
 
-If the log reports `smooth time: 0.040 source: slicer` when no smooth time was sent by the slicer, check that `PRINT_START` does not supply a default value and only forwards `SMOOTH_TIME` when present. For example, with `MATERIAL=ASA NOZZLE=0.6` and no smooth-time override, the module should report `0.030 source: material default`.
-
-## Notes
-
-- Keep slicer variable names aligned with your slicer profile.
-- `ADAPTIVE_PRESSURE_ADVANCE` remains available as a compatibility wrapper for existing start macros.
-- `FORCE_PA=True` is useful for enforcing printer-tuned defaults.
-- Tune material defaults in the module file for your machine and filament.
-- Invalid slicer PA values produce a warning and use the material-aware fallback.
+| Code | Meaning |
+|---|---|
+| `S` | Slicer PA |
+| `M` | Material default |
+| `F` | Invalid/failed slicer PA fallback |
+| `M!` | Forced material default |
