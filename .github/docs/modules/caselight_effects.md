@@ -27,9 +27,9 @@
 
 ```mermaid
 flowchart LR
-    A[Printer config] --> B[Core module]
-    B --> C[Sequence module]
-    C --> D[Effect/sequence]
+    A[Config] --> B[Core module]
+    B --> C[Sequences]
+    C --> D[Run effect]
     D --> E[SET_PIN]
 ```
 

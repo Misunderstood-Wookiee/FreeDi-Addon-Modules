@@ -32,10 +32,10 @@ Klipper must be able to find each module through the configuration include path.
 
 ```mermaid
 flowchart LR
-    A[Install includes] --> B[Setup & safety]
-    B --> C[Test from console]
-    C --> D[Check output & motion]
-    D --> E["Add to PRINT_START"]
+    A[Add includes] --> B[Setup/safety]
+    B --> C[Console test]
+    C --> D["Check output<br/>and motion"]
+    D --> E[Add to start]
 ```
 
 ## Slicer Integration Notes

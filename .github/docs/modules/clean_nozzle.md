@@ -30,20 +30,20 @@
 
 ```mermaid
 flowchart TD
-    A{Brush confirmed?}
+    A{Brush ready?}
     A -->|No| B[Skip wipe]
-    A -->|Yes| C[Validate setup]
-    C --> D{Printer homed?}
+    A -->|Yes| C[Check setup]
+    C --> D{Homed?}
     D -->|No| E[Home]
-    D -->|Yes| F[Check nozzle temp]
+    D -->|Yes| F[Check temp]
     E --> F
     F -->|Cold| G[Heat nozzle]
-    F -->|Hot| H[Move to brush]
+    F -->|Hot| H[Go to brush]
     G --> H
-    H --> I[Run wipe pattern]
-    I --> J{Print active?}
+    H --> I[Wipe nozzle]
+    I --> J{"Print active<br/>or paused?"}
     J -->|Yes| K[Finish]
-    J -->|No| L[Cool and/or re-home]
+    J -->|No| L[Cool/re-home]
     L --> K
 ```
 

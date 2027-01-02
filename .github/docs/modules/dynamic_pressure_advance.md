@@ -28,16 +28,16 @@
 
 ```mermaid
 flowchart TD
-    A[Get material] --> B[Find PA default]
-    B --> C[Scale for nozzle]
-    C --> D{Force default?}
+    A[Get material] --> B["Find PA<br/>default"]
+    B --> C[Nozzle scale]
+    C --> D{Force PA?}
     D -->|Yes| E[Use default]
-    D -->|No| F{Slicer PA valid?}
-    F -->|Yes| G[Use slicer PA]
+    D -->|No| F{"Slicer PA<br/>valid?"}
+    F -->|Yes| G[Use slicer]
     F -->|No| E
-    E --> H[Resolve smooth time]
+    E --> H[Smooth time]
     G --> H
-    H --> I[Set Klipper PA]
+    H --> I[Set PA]
 ```
 
 ## Quick Start

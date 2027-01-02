@@ -27,10 +27,10 @@
 
 ```mermaid
 flowchart TD
-    A[Resolve material] --> B[Resolve bed target]
+    A[Get material] --> B[Get target]
     B --> C{Soak needed?}
     C -->|No| D[Skip]
-    C -->|Yes| E{Bed preheated?}
+    C -->|Yes| E{Preheated?}
     E -->|Yes| F{Force soak?}
     F -->|No| D
     F -->|Yes| G[Timed soak]

@@ -30,19 +30,21 @@
 
 ```mermaid
 flowchart TD
-    A[Get printer limits] --> B{Max cross-section >= 5?}
+    A[Get limits] --> B{"Area >= 5?"}
     B -->|No| C[Skip purge]
-    B -->|Yes| D{Object polygons found?}
-    D -->|Yes| E[Place near print]
-    D -->|No| F[Use fallback position]
-    E --> G[Choose clear direction]
+    B -->|Yes| D{Polygons?}
+    D -->|Yes| E[Near print]
+    D -->|No| F[Use fallback]
+    E --> G[Pick path]
     F --> G
     G --> H{Line fits?}
     H -->|No| C
     H -->|Yes| I[Retract]
     I --> J[Purge]
-    J --> K[Retract and move away]
+    J --> K[Retract/exit]
 ```
+
+Area is the configured maximum extrusion cross-section in mm².
 
 ## Quick Start
 
