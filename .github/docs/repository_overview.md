@@ -6,11 +6,11 @@ FreeDi-Addon-Modules contains reusable Klipper configuration modules for FreeDi-
 
 | Module | Source file | Primary function |
 |---|---|---|
-| Dynamic Pressure Advance | `Modules/Dynamic Pressure Advance/dynamic_pressure_advance_module.cfg` | Material-aware pressure advance |
-| Adaptive Line Purge | `Modules/Adapative Line Purge/adaptive_line_purge.module.cfg` | Print-area-aware purge placement |
-| Bed Soak | `Modules/Bed Soak/bed_soak_module.cfg` | Temperature and timing-based bed soak |
-| Caselight Effects | `Modules/Caselight Effects/*.cfg` | Lighting effects and sequences |
-| Clean Nozzle | `Modules/X-Series 3/clean_nozzle.cfg` | Configurable nozzle wiping |
+| Dynamic Pressure Advance | `modules/dynamic_pressure_advance/dynamic_pressure_advance_module.cfg` | Material-aware pressure advance |
+| Adaptive Line Purge | `modules/adaptive_line_purge/adaptive_line_purge.module.cfg` | Print-area-aware purge placement |
+| Bed Soak | `modules/bed_soak/bed_soak_module.cfg` | Temperature and timing-based bed soak |
+| Caselight Effects | `modules/caselight_effects/*.cfg` | Lighting effects and sequences |
+| Clean Nozzle | `modules/x_series_3/clean_nozzle.cfg` | Configurable nozzle wiping |
 
 ## Compatibility
 

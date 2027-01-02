@@ -1,10 +1,10 @@
 # Dynamic Pressure Advance
 
-Source file: `Dynamic Pressure Advance/dynamic_pressure_advance_module.cfg`
+Source file: `dynamic_pressure_advance/dynamic_pressure_advance_module.cfg`
 
 Module version: `1.7.3`
 
-Download: [dynamic_pressure_advance_module.cfg](../../../Modules/Dynamic%20Pressure%20Advance/dynamic_pressure_advance_module.cfg)
+Download: [dynamic_pressure_advance_module.cfg](../../../modules/dynamic_pressure_advance/dynamic_pressure_advance_module.cfg)
 
 ## Quick Navigation
 
@@ -132,7 +132,7 @@ Add these parameters to your `PRINT_START` macro if you want to drive this modul
 
 This module only uses `FORCE_PA`. It does not read `FORCE_SOAK`.
 
-For a full `PRINT_START` example showing parameter definitions for both modules together, see [Getting Started](../getting-started.md).
+For a full `PRINT_START` example showing parameter definitions for both modules together, see [Getting Started](../getting_started.md).
 
 Inside `PRINT_START`, pass optional parameters only when they were supplied.
 For example, after defining `material`, `nozzle`, and `force_pa`:

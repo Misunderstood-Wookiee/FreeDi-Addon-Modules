@@ -1,10 +1,10 @@
 # Clean Nozzle
 
-Source file: `X-Series 3/clean_nozzle.cfg`
+Source file: `x_series_3/clean_nozzle.cfg`
 
 Module version: `1.6.1`
 
-Download: [clean_nozzle.cfg](../../../Modules/X-Series%203/clean_nozzle.cfg)
+Download: [clean_nozzle.cfg](../../../modules/x_series_3/clean_nozzle.cfg)
 
 ## Quick Navigation
 

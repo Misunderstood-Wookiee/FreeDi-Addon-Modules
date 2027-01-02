@@ -18,23 +18,23 @@ For non-FreeDi systems, validate every module before using it for a production p
 
 | Topic | Documentation |
 |---|---|
-| Installation and slicer integration | [Getting Started](getting-started.md) |
-| Repository structure | [Repository Overview](RepositoryOverview.md) |
-| Pressure advance | [Dynamic Pressure Advance](modules/dynamic-pressure-advance.md) |
-| Purge-line placement | [Adaptive Line Purge](modules/adaptive-line-purge.md) |
-| Bed soak timing | [Bed Soak](modules/bed-soak.md) |
-| Lighting effects | [Caselight Effects](modules/caselight-effects.md) |
-| Nozzle wiping | [Clean Nozzle](modules/clean-nozzle.md) |
+| Installation and slicer integration | [Getting Started](getting_started.md) |
+| Repository structure | [Repository Overview](repository_overview.md) |
+| Pressure advance | [Dynamic Pressure Advance](modules/dynamic_pressure_advance.md) |
+| Purge-line placement | [Adaptive Line Purge](modules/adaptive_line_purge.md) |
+| Bed soak timing | [Bed Soak](modules/bed_soak.md) |
+| Lighting effects | [Caselight Effects](modules/caselight_effects.md) |
+| Nozzle wiping | [Clean Nozzle](modules/clean_nozzle.md) |
 
 ## Repository Layout
 
 | Module | Source files |
 |---|---|
-| Dynamic Pressure Advance | `Modules/Dynamic Pressure Advance/dynamic_pressure_advance_module.cfg` |
-| Adaptive Line Purge | `Modules/Adapative Line Purge/adaptive_line_purge.module.cfg` |
-| Bed Soak | `Modules/Bed Soak/bed_soak_module.cfg` |
-| Caselight Effects | `Modules/Caselight Effects/caselight_effects_core_module.cfg`<br>`Modules/Caselight Effects/caselight_effects_sequences_module.cfg` |
-| Clean Nozzle | `Modules/X-Series 3/clean_nozzle.cfg` |
+| Dynamic Pressure Advance | `modules/dynamic_pressure_advance/dynamic_pressure_advance_module.cfg` |
+| Adaptive Line Purge | `modules/adaptive_line_purge/adaptive_line_purge.module.cfg` |
+| Bed Soak | `modules/bed_soak/bed_soak_module.cfg` |
+| Caselight Effects | `modules/caselight_effects/caselight_effects_core_module.cfg`<br>`modules/caselight_effects/caselight_effects_sequences_module.cfg` |
+| Clean Nozzle | `modules/x_series_3/clean_nozzle.cfg` |
 
 The documentation in this folder is maintained alongside module updates.
 

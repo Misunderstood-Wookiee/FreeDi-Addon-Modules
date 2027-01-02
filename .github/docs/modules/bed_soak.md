@@ -1,10 +1,10 @@
 # Bed Soak
 
-Source file: `Bed Soak/bed_soak_module.cfg`
+Source file: `bed_soak/bed_soak_module.cfg`
 
 Module version: `1.6.2`
 
-Download: [bed_soak_module.cfg](../../../Modules/Bed%20Soak/bed_soak_module.cfg)
+Download: [bed_soak_module.cfg](../../../modules/bed_soak/bed_soak_module.cfg)
 
 ## Quick Navigation
 
@@ -78,7 +78,7 @@ Add these parameters to your `PRINT_START` macro if you want to drive this modul
 
 This module only uses `FORCE_SOAK`. It does not read `FORCE_PA`.
 
-Set the bed heater target before calling `BED_SOAK`. For a combined example, see [Getting Started](../getting-started.md).
+Set the bed heater target before calling `BED_SOAK`. For a combined example, see [Getting Started](../getting_started.md).
 
 Typical `PRINT_START` usage inside Klipper:
 
@@ -92,7 +92,7 @@ If your `PRINT_START` macro already sets the bed target before calling `BED_SOAK
 BED_SOAK MATERIAL={material} FORCE_SOAK={force_soak}
 ```
 
-If you are using both Bed Soak and Dynamic Pressure Advance in the same `PRINT_START`, keep the force flags separate and forward optional pressure advance parameters only when supplied. See the [combined example](../getting-started.md#combined-print_start-example).
+If you are using both Bed Soak and Dynamic Pressure Advance in the same `PRINT_START`, keep the force flags separate and forward optional pressure advance parameters only when supplied. See the [combined example](../getting_started.md#combined-print_start-example).
 
 ## Slicer Examples
 

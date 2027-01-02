@@ -24,17 +24,17 @@ For non-FreeDi systems, validate every module before using it for a production p
 
 | Module | Purpose |
 |---|---|
-| [Dynamic Pressure Advance](.github/docs/modules/dynamic-pressure-advance.md) | Select material-aware pressure advance and smooth-time values |
-| [Adaptive Line Purge](.github/docs/modules/adaptive-line-purge.md) | Place a purge line near the print area |
-| [Bed Soak](.github/docs/modules/bed-soak.md) | Wait for bed temperature and material-specific soak time |
-| [Caselight Effects](.github/docs/modules/caselight-effects.md) | Run lighting effects and predefined sequences |
-| [Clean Nozzle](.github/docs/modules/clean-nozzle.md) | Wipe the nozzle using a configured brush path |
+| [Dynamic Pressure Advance](.github/docs/modules/dynamic_pressure_advance.md) | Select material-aware pressure advance and smooth-time values |
+| [Adaptive Line Purge](.github/docs/modules/adaptive_line_purge.md) | Place a purge line near the print area |
+| [Bed Soak](.github/docs/modules/bed_soak.md) | Wait for bed temperature and material-specific soak time |
+| [Caselight Effects](.github/docs/modules/caselight_effects.md) | Run lighting effects and predefined sequences |
+| [Clean Nozzle](.github/docs/modules/clean_nozzle.md) | Wipe the nozzle using a configured brush path |
 
 ## Documentation
 
 - [Documentation home](.github/docs/README.md)
-- [Repository overview](.github/docs/RepositoryOverview.md)
-- [Getting started](.github/docs/getting-started.md)
+- [Repository overview](.github/docs/repository_overview.md)
+- [Getting started](.github/docs/getting_started.md)
 
 ## Offline Tests
 

@@ -2,13 +2,13 @@
 
 Source files:
 
-- `Caselight Effects/caselight_effects_core_module.cfg`
-- `Caselight Effects/caselight_effects_sequences_module.cfg`
+- `caselight_effects/caselight_effects_core_module.cfg`
+- `caselight_effects/caselight_effects_sequences_module.cfg`
 
 Download:
 
-- [caselight_effects_core_module.cfg](../../../Modules/Caselight%20Effects/caselight_effects_core_module.cfg)
-- [caselight_effects_sequences_module.cfg](../../../Modules/Caselight%20Effects/caselight_effects_sequences_module.cfg)
+- [caselight_effects_core_module.cfg](../../../modules/caselight_effects/caselight_effects_core_module.cfg)
+- [caselight_effects_sequences_module.cfg](../../../modules/caselight_effects/caselight_effects_sequences_module.cfg)
 
 Both modules are version `1.1`.
 

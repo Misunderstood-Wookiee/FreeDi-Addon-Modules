@@ -1,10 +1,10 @@
 # Adaptive Line Purge
 
-Source file: `Adapative Line Purge/adaptive_line_purge.module.cfg`
+Source file: `adaptive_line_purge/adaptive_line_purge.module.cfg`
 
 Module version: `1.4.1`
 
-Download: [adaptive_line_purge.module.cfg](../../../Modules/Adapative%20Line%20Purge/adaptive_line_purge.module.cfg)
+Download: [adaptive_line_purge.module.cfg](../../../modules/adaptive_line_purge/adaptive_line_purge.module.cfg)
 
 ## Quick Navigation
 

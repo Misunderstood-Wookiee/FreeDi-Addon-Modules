@@ -9,14 +9,14 @@ from jinja2 import Environment
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = ROOT / "Modules"
+MODULES = ROOT / "modules"
 ENV = Environment(variable_start_string="{", variable_end_string="}")
-PURGE = MODULES / "Adapative Line Purge" / "adaptive_line_purge.module.cfg"
-SOAK = MODULES / "Bed Soak" / "bed_soak_module.cfg"
-CORE = MODULES / "Caselight Effects" / "caselight_effects_core_module.cfg"
-SEQUENCES = MODULES / "Caselight Effects" / "caselight_effects_sequences_module.cfg"
-PA = MODULES / "Dynamic Pressure Advance" / "dynamic_pressure_advance_module.cfg"
-CLEAN = MODULES / "X-Series 3" / "clean_nozzle.cfg"
+PURGE = MODULES / "adaptive_line_purge" / "adaptive_line_purge.module.cfg"
+SOAK = MODULES / "bed_soak" / "bed_soak_module.cfg"
+CORE = MODULES / "caselight_effects" / "caselight_effects_core_module.cfg"
+SEQUENCES = MODULES / "caselight_effects" / "caselight_effects_sequences_module.cfg"
+PA = MODULES / "dynamic_pressure_advance" / "dynamic_pressure_advance_module.cfg"
+CLEAN = MODULES / "x_series_3" / "clean_nozzle.cfg"
 
 
 def load_config(path):
